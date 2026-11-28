@@ -47,7 +47,7 @@
     open(action) {
       if (action === 'account') route('account.html');
       else if (action === 'sell') route('merchant.html');
-      else if (action === 'orders') route('orders.html');
+      else if (action === 'orders') route('orders.html', { view: 'buyer' });
       else if (action === 'cart') { location.href = 'market.html?view=cart&lang=' + lang; }
       else if (action === 'saved') route('orders.html', { view: 'saved' });
       else route('help.html');

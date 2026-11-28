@@ -4,7 +4,7 @@
 
   const DB_KEY = 'bemo-local-db-v1';
   const MEDIA_KEY = 'bemo-local-media-v1';
-  const SESSION_KEY = 'bemo-local-session-v1';
+  const SESSION_KEY = 'bemo-auth-session';
   const UUID_RE = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
   const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
@@ -104,6 +104,8 @@
       inventory_movements: [],
       media: {},
       commission: { version: 1, enabled: true, basis_points: 500 },
+      features: { hide_buyer_before_accept: true },
+      store_reviews: {},
       commission_rules: [],
       finance_accounts: {},
       balances: {},
@@ -124,7 +126,7 @@
 
   function loadDb() {
     const db = Object.assign(defaultDb(), readJson(DB_KEY, {}));
-    for (const k of ['users', 'stores', 'store_settings', 'delivery_configs', 'products', 'variants', 'stock', 'media', 'finance_accounts', 'balances', 'commission_holds', 'order_requests', 'receipts', 'addresses', 'seeded_stores']) {
+    for (const k of ['users', 'stores', 'store_settings', 'delivery_configs', 'products', 'variants', 'stock', 'media', 'finance_accounts', 'balances', 'commission_holds', 'order_requests', 'receipts', 'addresses', 'seeded_stores', 'store_reviews']) {
       if (!db[k] || typeof db[k] !== 'object' || Array.isArray(db[k])) db[k] = {};
     }
     for (const k of ['inventory_movements', 'commission_rules', 'ledger', 'topups', 'orders', 'cases', 'notifications', 'discovery', 'admin_log']) {
@@ -132,6 +134,9 @@
     }
     if (!db.commission || typeof db.commission !== 'object') {
       db.commission = { version: 1, enabled: true, basis_points: 500 };
+    }
+    if (!db.features || typeof db.features !== 'object') {
+      db.features = { hide_buyer_before_accept: true };
     }
     return db;
   }
@@ -1488,13 +1493,19 @@
 
       if (name === 'bemo_list_orders') {
         const view = args.view_as || 'buyer';
+        if (!db.last_order_view || typeof db.last_order_view !== 'object') db.last_order_view = {};
+        db.last_order_view[actor.id] = view;
         const limit = Number(args.limit_count ?? 24);
         const offset = Number(args.offset_count ?? 0);
+        const hideBeforeAccept = db.features?.hide_buyer_before_accept !== false;
         const rows = db.orders.filter(o => {
           if (view === 'seller') return store && o.store_id === store.id;
           return o.buyer_id === actor.id || !db.stores[o.store_id] || o.buyer_id === undefined;
         }).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-        const pageRows = rows.slice(offset, offset + limit).map(o => projectOrder(o, view !== 'seller' || Boolean(o.accepted_at)));
+        const pageRows = rows.slice(offset, offset + limit).map(o => {
+          const disclose = view !== 'seller' || Boolean(o.accepted_at) || !hideBeforeAccept;
+          return { ...projectOrder(o, disclose), receipt_ready: disclose };
+        });
         saveDb(db);
         return ok(pageRows);
       }
@@ -1502,9 +1513,12 @@
       if (name === 'bemo_get_order') {
         const o = db.orders.find(x => x.id === args.order_id);
         if (!o) return fail('ORDER_UNAVAILABLE');
-        const isSellerView = store && o.store_id === store.id && o.buyer_id !== actor.id;
+        const hideBeforeAccept = db.features?.hide_buyer_before_accept !== false;
+        const inSellerTab = db.last_order_view?.[actor.id] === 'seller';
+        const isSellerView = store && o.store_id === store.id && (inSellerTab || o.buyer_id !== actor.id);
+        const disclose = !isSellerView || Boolean(o.accepted_at) || !hideBeforeAccept;
         saveDb(db);
-        return ok(projectOrder(o, !isSellerView || Boolean(o.accepted_at)));
+        return ok({ ...projectOrder(o, disclose), receipt_ready: disclose });
       }
 
       if (name === 'bemo_order_action') {
@@ -1687,7 +1701,20 @@
 
       if (name === 'bemo_order_receipt') {
         const o = db.orders.find(x => x.id === args.order_id);
-        if (!o || !o.accepted_at) return fail('ORDER_UNAVAILABLE');
+        const hideBeforeAccept = db.features?.hide_buyer_before_accept !== false;
+        const inSellerTab = db.last_order_view?.[actor.id] === 'seller';
+        const isBuyerSelf = o && !inSellerTab && (o.buyer_id === actor.id || !store || o.store_id !== store.id);
+        if (!o || (!o.accepted_at && hideBeforeAccept && !isBuyerSelf)) return fail('ORDER_UNAVAILABLE');
+        if (!o.accepted_at) {
+          return ok({
+            ...buildReceiptSnapshot(db, o, db.stores[o.store_id]),
+            receipt_number: 'SUM-' + o.id.slice(0, 8).toUpperCase(),
+            state: o.state,
+            accepted_at: null,
+            delivered_at: o.delivered_at,
+            pre_accept: true
+          });
+        }
         let r = db.receipts[o.id];
         if (!r) {
           r = { receipt_number: uuid(), suborder_id: o.id, snapshot: buildReceiptSnapshot(db, o, db.stores[o.store_id]) };
@@ -1849,20 +1876,40 @@
         return ok(true);
       }
 
-      // 8. Admin Console & Discovery
+      // 8. Admin Console, Order/User Tracker, Feature Flags & Store Reviews
       if (name === 'bemo_console') {
         const section = args.section_name || 'accounts';
         const q = String(args.search_text || '').trim().toLowerCase();
         const pageNum = Number(args.page_num ?? 0);
 
-        const accountsRows = Object.values(db.users).map(u => ({
-          id: u.id,
-          title: `${u.display_name} (@${u.username})`,
-          status: u.status,
-          detail: u.email || u.phone || 'حساب محلي',
-          related: null,
-          created_at: u.created_at
-        }));
+        const accountsRows = Object.values(db.users).map(u => {
+          const userAddrs = Array.isArray(db.addresses[u.id]) ? db.addresses[u.id] : [];
+          const userOrders = db.orders.filter(o => o.buyer_id === u.id || o.delivery?.phone === u.phone);
+          const phones = Array.from(new Set([u.phone, ...userAddrs.map(a => a.delivery?.phone), ...userOrders.map(o => o.delivery?.phone)].filter(Boolean)));
+          const regions = Array.from(new Set([
+            ...userAddrs.map(a => [a.delivery?.city, a.delivery?.region, a.delivery?.country].filter(Boolean).join('، ')),
+            ...userOrders.map(o => [o.delivery?.city, o.delivery?.region, o.delivery?.country].filter(Boolean).join('، '))
+          ].filter(Boolean)));
+          const detailParts = [
+            '@' + u.username,
+            u.email || '',
+            phones[0] || '',
+            regions[0] || '',
+            userOrders.length + ' طلبات'
+          ].filter(Boolean);
+          return {
+            id: u.id,
+            title: `${u.display_name} (@${u.username})`,
+            status: u.status,
+            detail: detailParts.join(' · '),
+            related: null,
+            username: u.username,
+            email: u.email || '',
+            phones,
+            regions,
+            created_at: u.created_at
+          };
+        });
         const storesRows = Object.values(db.stores).map(s => ({
           id: s.id,
           title: s.title,
@@ -1879,14 +1926,30 @@
           related: p.store_id,
           created_at: p.created_at
         }));
-        const ordersRows = db.orders.map(o => ({
-          id: o.id,
-          title: o.store_title,
-          status: o.state,
-          detail: `${(o.total_minor / minorUnitScale(o.currency)).toLocaleString()} ${o.currency}`,
-          related: o.store_id,
-          created_at: o.created_at
-        }));
+        const ordersRows = db.orders.map(o => {
+          const buyer = db.users[o.buyer_id];
+          const d = o.delivery || {};
+          const buyerTag = buyer ? `@${buyer.username}${buyer.email ? ' · ' + buyer.email : ''}` : (d.recipient || '');
+          const loc = [d.city, d.region, d.country].filter(Boolean).join('، ');
+          return {
+            id: o.id,
+            title: `${o.store_title} · #${o.id.slice(0, 8)}`,
+            status: o.state,
+            detail: [
+              buyerTag,
+              d.phone || '',
+              loc,
+              `${(o.total_minor / minorUnitScale(o.currency)).toLocaleString()} ${o.currency}`
+            ].filter(Boolean).join(' · '),
+            related: o.store_id,
+            buyer_id: o.buyer_id || null,
+            buyer_username: buyer?.username || '',
+            buyer_email: buyer?.email || '',
+            buyer_phone: d.phone || '',
+            buyer_region: loc,
+            created_at: o.created_at
+          };
+        });
         const logRows = db.admin_log;
 
         const map = { accounts: accountsRows, stores: storesRows, products: productsRows, orders: ordersRows, log: logRows };
@@ -1902,6 +1965,99 @@
           cases: db.cases.filter(c => c.state !== 'RESOLVED').length,
           rows: selected.slice(pageNum * 25, (pageNum + 1) * 25)
         });
+      }
+
+      if (name === 'bemo_admin_track_order') {
+        const q = String(args.query || args.order_id || '').trim().toLowerCase();
+        if (!q) return fail('QUERY_INVALID');
+        const matches = db.orders.filter(o => {
+          const buyer = db.users[o.buyer_id];
+          const st = db.stores[o.store_id];
+          const haystack = [
+            o.id, o.parent_id, o.store_title, o.store_slug, st?.slug,
+            buyer?.username, buyer?.email, buyer?.display_name, buyer?.phone,
+            o.delivery?.recipient, o.delivery?.phone, o.delivery?.city, o.delivery?.region, o.delivery?.country, o.delivery?.address
+          ].filter(Boolean).join(' ').toLowerCase();
+          return haystack.includes(q);
+        }).slice(0, 15).map(o => ({
+          order: projectOrder(o, true),
+          buyer: db.users[o.buyer_id] || null,
+          hold: db.commission_holds[o.id] || null,
+          receipt_number: db.receipts[o.id]?.receipt_number || null
+        }));
+        return ok({ matches });
+      }
+
+      if (name === 'bemo_admin_features') {
+        if (args.operation === 'SET') {
+          if (typeof args.hide_buyer_before_accept === 'boolean') {
+            db.features.hide_buyer_before_accept = args.hide_buyer_before_accept;
+          }
+          if (typeof args.commission_enabled === 'boolean') {
+            db.commission.enabled = args.commission_enabled;
+            db.commission.version += 1;
+          }
+          if (args.basis_points != null && Number.isInteger(Number(args.basis_points))) {
+            const bp = Number(args.basis_points);
+            if (bp < 0 || bp > 5000) return fail('RULE_INVALID');
+            db.commission.basis_points = bp;
+            db.commission.version += 1;
+          }
+          db.admin_log.unshift({
+            id: uuid(),
+            title: 'تحديث إعدادات ميزات المنصة',
+            status: 'FEATURES_UPDATED',
+            detail: `العمولة: ${db.commission.enabled ? 'مفعّلة' : 'متوقفة'} (${db.commission.basis_points / 100}%) | إخفاء بيانات الطلبات قبل القبول: ${db.features.hide_buyer_before_accept ? 'مفعّل' : 'متوقف'}`,
+            related: null,
+            created_at: nowIso()
+          });
+          saveDb(db);
+        }
+        return ok({
+          commission_enabled: db.commission.enabled !== false,
+          basis_points: db.commission.basis_points ?? 500,
+          commission_version: db.commission.version || 1,
+          hide_buyer_before_accept: db.features?.hide_buyer_before_accept !== false
+        });
+      }
+
+      if (name === 'bemo_list_store_reviews') {
+        const s = Object.values(db.stores).find(x => x.slug === args.store_slug) || null;
+        const list = s && Array.isArray(db.store_reviews[s.id]) ? db.store_reviews[s.id] : [];
+        const count = list.length;
+        const average = count ? Number((list.reduce((acc, r) => acc + r.rating, 0) / count).toFixed(1)) : 0;
+        return ok({ average, count, reviews: list });
+      }
+
+      if (name === 'bemo_submit_store_review') {
+        const s = Object.values(db.stores).find(x => x.slug === args.store_slug && x.status === 'ACTIVE');
+        if (!s) return fail('STORE_UNAVAILABLE');
+        const rating = Number(args.rating);
+        const comment = String(args.comment || '').trim();
+        if (!Number.isInteger(rating) || rating < 1 || rating > 5 || comment.length < 3 || comment.length > 1000) {
+          return fail('QUERY_INVALID');
+        }
+        const list = Array.isArray(db.store_reviews[s.id]) ? db.store_reviews[s.id] : (db.store_reviews[s.id] = []);
+        const hasOrdered = db.orders.some(o => o.store_id === s.id && (o.buyer_id === actor.id || (actor.phone && o.delivery?.phone === actor.phone)) && !['REJECTED_BY_SELLER', 'CANCELLED_BY_BUYER_PRE_ACCEPT'].includes(o.state));
+        const idx = list.findIndex(r => r.user_id === actor.id);
+        const row = {
+          id: idx >= 0 ? list[idx].id : uuid(),
+          store_id: s.id,
+          user_id: actor.id,
+          author_name: actor.display_name || actor.username,
+          username: actor.username,
+          rating,
+          comment,
+          verified_buyer: hasOrdered,
+          created_at: idx >= 0 ? list[idx].created_at : nowIso(),
+          updated_at: nowIso()
+        };
+        if (idx >= 0) list[idx] = row;
+        else list.unshift(row);
+        saveDb(db);
+        const count = list.length;
+        const average = Number((list.reduce((acc, r) => acc + r.rating, 0) / count).toFixed(1));
+        return ok({ review: row, average, count, reviews: list });
       }
 
       if (name === 'bemo_console_action') {
@@ -2093,6 +2249,15 @@
     return store[key] || null;
   }
 
+  function getPublicStoreReviews(slug) {
+    const db = loadDb();
+    const s = Object.values(db.stores).find(x => x.slug === slug);
+    const list = s && Array.isArray(db.store_reviews[s.id]) ? db.store_reviews[s.id] : [];
+    const count = list.length;
+    const average = count ? Number((list.reduce((acc, r) => acc + r.rating, 0) / count).toFixed(1)) : 0;
+    return { average, count, reviews: list };
+  }
+
   window.BemoLocalWorkspace = Object.freeze({
     request,
     media,
@@ -2102,6 +2267,7 @@
     getPublicProduct,
     getPublicStore,
     getPublicStores,
-    getPublicMedia
+    getPublicMedia,
+    getPublicStoreReviews
   });
 })();

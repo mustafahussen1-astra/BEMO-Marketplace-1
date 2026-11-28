@@ -21,7 +21,7 @@
   panel.append(node('p',page?tr('empty'):tr(mode,messages)));
   if(!page && ['buyer','seller'].includes(mode)){
    const link=node('a',mode==='buyer'?tr('browse'):tr('sellerHome',{sellerHome:['لوحة التاجر','Seller dashboard']}),'secondary-button');
-   link.href=(mode==='buyer'?'market.html':'seller.html')+'?lang='+lang;
+   link.href=(mode==='buyer'?'search.html':'seller.html')+'?lang='+lang;
    panel.append(link);
   }
   return panel;
@@ -70,7 +70,7 @@
  }
  $('action').addEventListener('change',actionFields);
  function detail(o,c=null){selected=o;activeCase=c;$('detail').hidden=false;$('detailTitle').textContent=o.store_title+' · '+(o.state==='DELIVERY_ATTEMPTED' && o.events?.some(e=>e.action==='DRIVER_ARRIVED') ? (lang==='ar'?'وصل السائق':'Driver arrived') : tr(o.state,states));const root=$('detailContent');root.replaceChildren(node('p',o.id,'order-reference'));const list=node('ul',undefined,'order-items');for(const i of o.items)list.append(node('li',i.title+' / '+i.variant_label+' × '+i.quantity+' — '+live.money(i.unit_price_minor*i.quantity,i.currency,lang)));root.append(deliveryProgress(o),list,node('p',(lang==='ar'?'الإجمالي مع التوصيل: ':'Total including delivery: ')+live.money(o.total_minor,o.currency,lang)));
-  const disclosed=Boolean(o.delivery)&&(mode!=='seller'||Boolean(o.accepted_at));
+  const disclosed=Boolean(o.delivery);
   if(disclosed){
     const unBox=node('div',undefined,'order-unlocked-card');
     const d=o.delivery||{};
@@ -112,8 +112,9 @@
     `;
     root.append(lockBox);
   }
-  if(o.accepted_at&&['buyer','seller'].includes(mode)){
-   const show=node('button',lang==='ar'?'عرض وصل الطلب':'View receipt','secondary-button');show.type='button';root.append(show);
+  if((o.accepted_at||o.receipt_ready||o.delivery)&&['buyer','seller'].includes(mode)){
+   const showLabel = o.accepted_at ? (lang==='ar'?'عرض وصل الطلب':'View receipt') : (lang==='ar'?'عرض وطباعة ملخص الطلب':'View & print order summary');
+   const show=node('button',showLabel,'secondary-button');show.type='button';root.append(show);
    show.onclick=()=>run(async req=>{const receipt=await req('bemo_order_receipt',{order_id:o.id});if(selected?.id!==o.id)return;window.BemoReceipt(root,receipt,lang,live.money,tr(receipt.state,states));show.remove();
     if(mode==='seller'){const finance=node('button',lang==='ar'?'تفاصيل الاستقطاع':'Commission details','secondary-button');finance.type='button';root.append(finance);
      finance.onclick=()=>run(async req=>{const entry=await req('bemo_receipt_finance',{order_id:o.id});root.append(node('p',entry?entry.state+' · '+live.money(entry.amount_minor,entry.currency,lang):(lang==='ar'?'لا يوجد حجز مسجل':'No recorded hold')));finance.remove();});}});

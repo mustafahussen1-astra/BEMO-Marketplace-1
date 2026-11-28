@@ -78,7 +78,7 @@
 
   function searchUrl(filters = {}) {
     const values = { ...filters };
-    return `market.html?${new URLSearchParams({ lang, ...values })}`;
+    return `search.html?${new URLSearchParams({ lang, ...values })}`;
   }
 
   function formatMoney(amount, currency = 'USD') {

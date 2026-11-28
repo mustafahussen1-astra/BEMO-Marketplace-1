@@ -63,8 +63,11 @@
 
   const t = k => words[k]?.[lang === 'ar' ? 0 : 1] || k;
 
-  function formatMoney(amount, currency = 'USD') {
-    if (window.BemoRegion && typeof amount === 'number') {
+  function formatMoney(amount, currency = 'USD', minorAmount = null) {
+    if (minorAmount != null && Number.isSafeInteger(minorAmount) && live?.money && /^[A-Z]{3}$/.test(currency)) {
+      return live.money(minorAmount, currency, lang);
+    }
+    if (window.BemoRegion && typeof amount === 'number' && currency === 'USD') {
       return window.BemoRegion.formatMoney(amount, lang !== 'en');
     }
     if (typeof amount !== 'number') return `$${amount}`;
@@ -120,43 +123,66 @@
     $(id)?.addEventListener('blur', saveCurrentAddress);
   });
 
-  // Resolve item details against catalog
+  // Resolve item details against local workspace + static catalog
   function resolveItem(cartItem) {
-    const catalog = window.BEMO_CATALOG || [];
-    // Try to find product by id or variant prefix
+    const localRows = window.BemoLocalWorkspace?.getPublicCatalog({ limit_count: 100 }) || [];
     let matchedProd = null;
     let matchedVariant = null;
+    let isNative = false;
 
-    for (const p of catalog) {
-      if (p.id === cartItem.variant_id || (p.variants && p.variants.some(v => v.id === cartItem.variant_id))) {
-        matchedProd = p;
-        matchedVariant = p.variants?.find(v => v.id === cartItem.variant_id) || p.variants?.[0];
+    for (const lp of localRows) {
+      if (lp.id === cartItem.product_id || lp.id === cartItem.variant_id || (lp.variants && lp.variants.some(v => v.id === cartItem.variant_id))) {
+        matchedProd = lp;
+        matchedVariant = lp.variants?.find(v => v.id === cartItem.variant_id) || lp.variants?.[0];
+        isNative = true;
         break;
       }
     }
 
-    const title = cartItem.title || matchedProd?.ar || matchedProd?.name || 'منتج BEMO';
-    const store_title = cartItem.store_title || matchedProd?.store_title || matchedProd?.store || 'Noor Fashion';
-    const store_slug = cartItem.store_slug || matchedProd?.store_slug || 'noor-fashion';
-    const image = cartItem.image || matchedProd?.image || (matchedProd?.images && matchedProd.images[0]) || 'https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=400&auto=format&fit=crop&q=80';
-    const currency = cartItem.currency || matchedProd?.currency || 'USD';
+    if (!matchedProd) {
+      const catalog = window.BEMO_CATALOG || [];
+      for (const p of catalog) {
+        if (p.id === cartItem.variant_id || (p.variants && p.variants.some(v => v.id === cartItem.variant_id))) {
+          matchedProd = p;
+          matchedVariant = p.variants?.find(v => v.id === cartItem.variant_id) || p.variants?.[0];
+          break;
+        }
+      }
+    }
+
+    const currency = cartItem.currency || matchedVariant?.currency || matchedProd?.currency || 'USD';
     const scale = 10 ** (live?.digits(currency) ?? 2);
-    const price = cartItem.price_minor ? (cartItem.price_minor / scale) : (matchedVariant ? (matchedVariant.price_minor / scale) : (matchedProd?.price || 45));
-    const variant_label = cartItem.variant_label || matchedVariant?.label || (lang === 'ar' ? 'اللون / المقاس القياسي' : 'Standard option');
-    const delivery_fee = matchedProd?.delivery_fee || 45; // default reasonable COD delivery fee
+    const localImg = matchedProd?.media?.[0]?.storage_key ? (window.BemoLocalWorkspace?.getPublicMedia(matchedProd.media[0].storage_key) || '') : '';
+    const title = matchedProd?.ar || matchedProd?.name || matchedProd?.title || cartItem.title || 'منتج BEMO';
+    const store_title = matchedProd?.store_title || matchedProd?.store || cartItem.store_title || 'Noor Fashion';
+    const store_slug = matchedProd?.store_slug || cartItem.store_slug || 'noor-fashion';
+    const product_id = matchedProd?.id || cartItem.product_id || cartItem.variant_id.split('-v')[0];
+    const image = localImg || cartItem.image || matchedProd?.image || (matchedProd?.images && matchedProd.images[0]) || 'https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=400&auto=format&fit=crop&q=80';
+    const price_minor = matchedVariant?.price_minor ?? (cartItem.price_minor || null);
+    if (price_minor != null && currency !== 'USD') isNative = true;
+    const price = price_minor != null ? (price_minor / scale) : (matchedProd?.price || 45);
+    const variant_label = matchedVariant?.label || cartItem.variant_label || (lang === 'ar' ? 'اللون / المقاس القياسي' : 'Standard option');
+    const delivery_fee_minor = matchedProd?.delivery_fee_minor ?? cartItem.delivery_fee_minor ?? null;
+    const delivery_fee = delivery_fee_minor != null ? (delivery_fee_minor / scale) : (matchedProd?.delivery_fee || 45);
+    const qty = cartItem.quantity || 1;
 
     return {
       variant_id: cartItem.variant_id,
-      quantity: cartItem.quantity || 1,
+      product_id,
+      quantity: qty,
       title,
       store_title,
       store_slug,
       image,
       price,
+      price_minor: isNative && price_minor != null ? price_minor : (currency !== 'USD' ? Math.round(price * scale) : null),
       currency,
       variant_label,
       delivery_fee,
-      line_total: price * (cartItem.quantity || 1)
+      delivery_fee_minor: isNative && delivery_fee_minor != null ? delivery_fee_minor : (currency !== 'USD' ? Math.round(delivery_fee * scale) : null),
+      isNative,
+      line_total: price * qty,
+      line_total_minor: isNative && price_minor != null ? (price_minor * qty) : null
     };
   }
 
@@ -198,7 +224,9 @@
           store_title: item.store_title,
           store_slug: item.store_slug,
           delivery_fee: item.delivery_fee,
+          delivery_fee_minor: item.delivery_fee_minor,
           currency: item.currency,
+          isNative: item.isNative,
           items: []
         };
       }
@@ -213,7 +241,7 @@
           <img src="${item.image}" alt="${item.title}" class="cart-item-thumb" loading="lazy">
           <div class="cart-item-details">
             <h3 class="cart-item-title">
-              <a href="product.html?id=${item.variant_id.split('-v')[0]}&lang=${lang}">${item.title}</a>
+              <a href="product.html?id=${item.product_id}&lang=${lang}">${item.title}</a>
             </h3>
             <span class="cart-item-variant">${item.variant_label}</span>
             <p class="cart-stock-status">✓ ${t('inStock')}</p>
@@ -228,8 +256,8 @@
 
           <!-- Price & Action -->
           <div class="cart-item-pricing">
-            <span class="cart-line-price">${formatMoney(item.line_total, item.currency)}</span>
-            <span class="cart-unit-price">${formatMoney(item.price, item.currency)} / قطعه</span>
+            <span class="cart-line-price">${formatMoney(item.line_total, item.currency, item.line_total_minor)}</span>
+            <span class="cart-unit-price">${formatMoney(item.price, item.currency, item.price_minor)} / قطعة</span>
           </div>
 
           <div class="cart-item-actions">
@@ -250,7 +278,7 @@
               <span class="store-slug-dim">@${group.store_slug}</span>
             </div>
             <div class="store-delivery-meta">
-              <span class="delivery-fee-badge">🚚 ${formatMoney(group.delivery_fee, group.currency)} · ${lang === 'ar' ? '2-4 أيام' : '2-4 days'}</span>
+              <span class="delivery-fee-badge">🚚 ${formatMoney(group.delivery_fee, group.currency, group.delivery_fee_minor)} · ${lang === 'ar' ? '2-4 أيام' : '2-4 days'}</span>
               <a href="store.html?store=${group.store_slug}&lang=${lang}" class="visit-store-anchor">${lang === 'ar' ? 'زيارة المتجر ➔' : 'Visit store ➔'}</a>
             </div>
           </div>
@@ -265,29 +293,34 @@
     const subtotal = items.reduce((acc, it) => acc + it.line_total, 0);
     const totalDelivery = Object.values(groups).reduce((acc, g) => acc + g.delivery_fee, 0);
     const activeCurrency = items[0]?.currency || 'USD';
+    const allNative = items.every(it => it.line_total_minor != null && it.currency === activeCurrency);
+    const subtotalMinor = allNative ? items.reduce((acc, it) => acc + it.line_total_minor, 0) : null;
+    const totalDeliveryMinor = allNative ? Object.values(groups).reduce((acc, g) => acc + (g.delivery_fee_minor || 0), 0) : null;
 
-    $('summaryItemsTotal').textContent = formatMoney(subtotal, activeCurrency);
+    $('summaryItemsTotal').textContent = formatMoney(subtotal, activeCurrency, subtotalMinor);
 
     // Delivery Breakdown
     $('summaryDeliveryStores').innerHTML = Object.values(groups).map(g => `
       <div class="summary-delivery-row">
         <span>${lang === 'ar' ? 'توصيل ' + g.store_title : g.store_title + ' Delivery'}:</span>
-        <strong>${formatMoney(g.delivery_fee, g.currency)}</strong>
+        <strong>${formatMoney(g.delivery_fee, g.currency, g.delivery_fee_minor)}</strong>
       </div>
     `).join('');
 
     // Promo Discount
     const discountAmount = appliedDiscount > 0 ? subtotal * appliedDiscount : 0;
+    const discountMinor = subtotalMinor != null ? Math.round(subtotalMinor * appliedDiscount) : null;
     if (discountAmount > 0) {
       $('discountRow').hidden = false;
       $('discountLabel').textContent = `${lang === 'ar' ? 'خصم كود ' : 'Discount '}${promoCode}:`;
-      $('discountValue').textContent = `-${formatMoney(discountAmount, activeCurrency)}`;
+      $('discountValue').textContent = `-${formatMoney(discountAmount, activeCurrency, discountMinor)}`;
     } else {
       $('discountRow').hidden = true;
     }
 
     const grandTotal = Math.max(0, (subtotal + totalDelivery) - discountAmount);
-    $('summaryGrandTotal').textContent = formatMoney(grandTotal, activeCurrency);
+    const grandMinor = (subtotalMinor != null && totalDeliveryMinor != null) ? Math.max(0, (subtotalMinor + totalDeliveryMinor) - (discountMinor || 0)) : null;
+    $('summaryGrandTotal').textContent = formatMoney(grandTotal, activeCurrency, grandMinor);
   }
 
   // Cart Stepper & Delete Click Delegation
@@ -435,6 +468,40 @@
         prevOrders.unshift(localOrder);
         localStorage.setItem('bemo-orders-local', JSON.stringify(prevOrders));
       } catch (_) {}
+    }
+
+    const summaryBox = $('instantOrderSummary');
+    if (summaryBox) {
+      summaryBox.hidden = true;
+      const storeDeliveries = new Map();
+      for (const it of items) {
+        if (!storeDeliveries.has(it.store_title)) {
+          storeDeliveries.set(it.store_title, { fee: it.delivery_fee || 0, minor: it.delivery_fee_minor });
+        }
+      }
+      const subtotalVal = items.reduce((acc, it) => acc + it.line_total, 0);
+      const delivVal = Array.from(storeDeliveries.values()).reduce((acc, x) => acc + x.fee, 0);
+      const curCode = items[0]?.currency || 'IQD';
+      const allNat = items.every(it => it.line_total_minor != null && it.currency === curCode);
+      const subMin = allNat ? items.reduce((acc, it) => acc + it.line_total_minor, 0) : null;
+      const delMin = allNat ? Array.from(storeDeliveries.values()).reduce((acc, x) => acc + (x.minor || 0), 0) : null;
+      summaryBox.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--bemo-border);padding-bottom:10px;margin-bottom:12px;">
+          <strong style="font-size:15px;">📄 ${lang==='ar'?'ملخص الطلب الفوري — BEMO':'Instant Order Summary — BEMO'}</strong>
+          <button type="button" id="doPrintSummaryBtn" class="secondary-button" style="padding:4px 12px;font-size:12px;">🖨️ ${lang==='ar'?'طباعة':'Print'}</button>
+        </div>
+        <p style="margin:4px 0;font-size:13px;"><strong>${lang==='ar'?'رقم الطلب:':'Order ID:'}</strong> <code dir="ltr">#${orderId}</code></p>
+        <p style="margin:4px 0;font-size:13px;"><strong>${lang==='ar'?'المستلم والعنوان:':'Recipient & Address:'}</strong> ${recipient} · ${phone} · ${[city, region, country].filter(Boolean).join('، ')} — ${address}</p>
+        <ul style="margin:10px 0;padding-inline-start:20px;font-size:13px;">
+          ${items.map(it => `<li>${it.title} (${it.variant_label}) × ${it.quantity} — ${formatMoney(it.line_total, it.currency, it.line_total_minor)}</li>`).join('')}
+        </ul>
+        <p style="margin:4px 0;font-size:14px;font-weight:800;color:#FF5000;">${lang==='ar'?'الإجمالي المستحق عند الاستلام:':'COD Total:'} ${formatMoney(subtotalVal + delivVal, curCode, (subMin != null && delMin != null) ? subMin + delMin : null)}</p>
+        <small style="color:var(--bemo-muted);">${lang==='ar'?'* يصدر الوصل الإلكتروني الرسمي الكامل بالباركود من صفحة الطلبات بمجرد قبول التاجر.':'* Official barcode receipt unlocks in Orders upon seller acceptance.'}</small>
+      `;
+      $('printInstantSummaryBtn')?.addEventListener('click', () => {
+        summaryBox.hidden = !summaryBox.hidden;
+      }, { once: false });
+      $('doPrintSummaryBtn')?.addEventListener('click', () => window.print());
     }
 
     // Clear bag

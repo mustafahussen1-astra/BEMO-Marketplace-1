@@ -211,6 +211,14 @@
           const sess = api.listSessions();
           $('sessionsList').textContent = sess.length ? sess.map(s => `🟢 ${s.device} (${s.email})`).join(' · ') : 'لا توجد جلسات أخرى';
         }
+        try {
+          const db = JSON.parse(localStorage.getItem('bemo-local-db-v1') || '{}');
+          const addrs = JSON.parse(localStorage.getItem('bemo-user-addresses') || '[]');
+          const myOrders = (db.orders || []).filter(o => o.buyer_id === profile.id || !o.buyer_id);
+          if ($('statOrdersCount')) $('statOrdersCount').textContent = String(myOrders.length);
+          if ($('statAddressesCount')) $('statAddressesCount').textContent = String(addrs.length);
+          if ($('statStoreLabel')) $('statStoreLabel').textContent = next.store ? ('@' + (next.store.slug || 'store')) : (lang === 'ar' ? 'لا يوجد متجر بعد' : 'No store yet');
+        } catch (_) {}
         profileSeededFor = profile.id;
       }
       if ($('newStoreArea')) $('newStoreArea').hidden = !!next.store;
@@ -285,6 +293,15 @@
   }
   $('tabGmailBtn')?.addEventListener('click', () => switchLoginTab('gmail'));
   $('tabUserBtn')?.addEventListener('click', () => switchLoginTab('user'));
+  function switchProfileTab(which) {
+    const info = which !== 'security';
+    if ($('profSectionInfo')) $('profSectionInfo').hidden = !info;
+    if ($('profSectionSecurity')) $('profSectionSecurity').hidden = info;
+    if ($('profTabInfo')) { $('profTabInfo').classList.toggle('active', info); $('profTabInfo').setAttribute('aria-selected', String(info)); }
+    if ($('profTabSecurity')) { $('profTabSecurity').classList.toggle('active', !info); $('profTabSecurity').setAttribute('aria-selected', String(!info)); }
+  }
+  $('profTabInfo')?.addEventListener('click', () => switchProfileTab('info'));
+  $('profTabSecurity')?.addEventListener('click', () => switchProfileTab('security'));
   $('gmailLoginForm')?.addEventListener('submit', event => {
     event.preventDefault();
     const email = $('gmailEmail')?.value.trim();

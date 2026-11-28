@@ -7,7 +7,8 @@ window.BemoReceipt = function renderReceipt(root, receipt, lang, money, stateLab
  line('strong','BEMO');line('h3',label('وصل طلب','Order receipt'));
  line('p',receipt.store_title+' · @'+receipt.store_slug);
  const date=value=>new Intl.DateTimeFormat(lang,{dateStyle:'medium',timeStyle:'short'}).format(new Date(value));
- const fields=[[label('رقم الوصل','Receipt'),receipt.receipt_number],[label('الطلب الرئيسي','Checkout'),receipt.parent_id],[label('طلب المتجر','Store order'),receipt.id],[label('تاريخ الطلب','Placed'),date(receipt.created_at)],[label('تاريخ القبول','Accepted'),date(receipt.accepted_at)]];
+ const optDate=value=>value?date(value):label('بانتظار قبول التاجر','Awaiting seller acceptance');
+ const fields=[[label(receipt.pre_accept?'رقم الملخص':'رقم الوصل',receipt.pre_accept?'Summary':'Receipt'),receipt.receipt_number],[label('الطلب الرئيسي','Checkout'),receipt.parent_id],[label('طلب المتجر','Store order'),receipt.id],[label('تاريخ الطلب','Placed'),date(receipt.created_at)],[label('تاريخ القبول','Accepted'),optDate(receipt.accepted_at)]];
  const dl=line('dl','');for(const [key,value] of fields){line('dt',key,dl);line('dd',value,dl);}
  if(receipt.logo_path&&(/^[0-9a-f]{64}\/[0-9a-f-]{36}\.(jpg|png)$/.test(receipt.logo_path)||window.BemoLocalWorkspace?.getPublicMedia(receipt.logo_path))){const img=document.createElement('img');img.src=window.BemoLocalWorkspace?.getPublicMedia(receipt.logo_path)||(window.BEMO_BACKEND.url+'/storage/v1/object/public/bemo-store-images/'+receipt.logo_path);img.alt=receipt.store_title;img.width=54;section.prepend(img);}
  const d=receipt.delivery;

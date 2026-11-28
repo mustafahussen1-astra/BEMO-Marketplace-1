@@ -73,6 +73,41 @@
           <a id="supportLink" data-t="support" style="color:#2563EB;font-weight:700;text-decoration:none;">حالات الدعم والشكاوى ➔</a>
         </nav>
 
+        <!-- Platform Feature Controls & Commission Hub -->
+        <section id="adminFeaturesHub" style="background:var(--bemo-surface-secondary,#F8FAFC);border:1px solid var(--bemo-border,#E2E8F0);border-radius:10px;padding:16px;margin-bottom:22px;">
+          <h2 style="font-size:16px;font-weight:800;margin:0 0 10px;color:var(--bemo-text);">⚙️ مركز التحكم بميزات المنصة والاستقطاع</h2>
+          <form id="adminFeaturesForm" style="display:grid;gap:12px;">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+              <label style="display:flex;align-items:center;gap:8px;background:var(--bemo-surface,#fff);padding:10px 12px;border-radius:8px;border:1px solid var(--bemo-border);cursor:pointer;font-size:13px;font-weight:700;">
+                <input type="checkbox" id="toggleCommissionChk" style="width:18px;height:18px;accent-color:#FF5000;">
+                <span>تفعيل نظام استقطاع العمولة</span>
+              </label>
+              <label style="display:flex;align-items:center;gap:8px;background:var(--bemo-surface,#fff);padding:10px 12px;border-radius:8px;border:1px solid var(--bemo-border);cursor:pointer;font-size:13px;font-weight:700;">
+                <input type="checkbox" id="togglePrivacyHideChk" style="width:18px;height:18px;accent-color:#FF5000;">
+                <span>تفعيل إخفاء بيانات الطلب قبل قبول التاجر</span>
+              </label>
+              <label style="display:flex;align-items:center;gap:8px;background:var(--bemo-surface,#fff);padding:8px 12px;border-radius:8px;border:1px solid var(--bemo-border);font-size:13px;font-weight:700;">
+                <span>نسبة العمولة (%):</span>
+                <input type="number" id="adminCommRateInput" min="0" max="50" step="0.1" value="5" style="width:84px;padding:5px 8px;border:1px solid var(--bemo-border);border-radius:6px;">
+              </label>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+              <button type="submit" id="saveAdminFeaturesBtn" class="primary-button" style="background:#FF5000;color:#fff;padding:8px 18px;border-radius:8px;font-size:13px;font-weight:700;">حفظ وتطبيق إعدادات المنصة</button>
+              <span id="adminFeaturesStatus" role="status" style="font-size:12px;font-weight:700;color:#15803D;"></span>
+            </div>
+          </form>
+        </section>
+
+        <!-- Instant User & Order Tracker -->
+        <section id="adminTrackerHub" style="background:var(--bemo-surface-secondary,#F8FAFC);border:1px solid var(--bemo-border,#E2E8F0);border-radius:10px;padding:16px;margin-bottom:22px;">
+          <h2 style="font-size:16px;font-weight:800;margin:0 0 10px;color:var(--bemo-text);">🔎 بحث وتتبع شامل (مستخدمين وطلبات)</h2>
+          <form id="adminTrackForm" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+            <input id="adminTrackInput" placeholder="ابحث برقم الطلب، الإيميل، رقم الهاتف، المنطقة/المدينة، أو @username..." required style="flex:1;min-width:220px;padding:9px 12px;border:1px solid var(--bemo-border);border-radius:8px;">
+            <button type="submit" class="primary-button" style="background:#0F1E36;color:#fff;padding:8px 18px;border-radius:8px;font-size:13px;font-weight:700;">🔍 تتبع فوري</button>
+          </form>
+          <div id="adminTrackResults" style="display:grid;gap:12px;"></div>
+        </section>
+
         <section id="directory" style="margin-bottom:24px;"></section>
 
         <h2 data-t="discovery" style="font-size:16px;font-weight:800;margin:0 0 14px;color:#0F172A;">إدارة عناصر الظهور والترويج</h2>

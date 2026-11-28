@@ -55,9 +55,9 @@
       </div>
     </a>
     <div class="search-container">
-      <form class="search-form-pill" action="market.html" role="search">
+      <form class="search-form-pill" action="search.html" role="search">
         <div class="search-category-select">
-          <select aria-label="اختر القسم">
+          <select name="category" aria-label="اختر القسم">
             <option value="">كل التصنيفات ▾</option>
             <option value="electronics">الإلكترونيات</option>
             <option value="fashion">الأزياء</option>
@@ -73,18 +73,22 @@
       </form>
     </div>
     <nav class="header-actions">
+      <a href="search.html" class="header-action-btn">
+        <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M3 8h18l-2-5H5L3 8Zm1 0v13h16V8"/></svg>
+        <span data-t="shop">تسوق</span>
+      </a>
       <a href="account.html" class="header-action-btn">
         <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.8" fill="none"><circle cx="12" cy="8" r="4"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg>
         <span data-t="account">الحساب</span>
       </a>
-      <a href="index.html?saved=1" class="header-action-btn">
+      <a href="orders.html?view=saved" class="header-action-btn">
         <div class="action-icon-wrap">
           <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M20.8 4.6a5.4 5.4 0 0 0-7.6 0L12 5.8l-1.2-1.2a5.4 5.4 0 0 0-7.6 7.6L12 21l8.8-8.8a5.4 5.4 0 0 0 0-7.6Z"/></svg>
           <span class="action-badge">8</span>
         </div>
         <span data-t="saved">المفضلة</span>
       </a>
-      <a href="orders.html" class="header-action-btn">
+      <a href="orders.html?view=buyer" class="header-action-btn">
         <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.8" fill="none"><path d="m3 7 9-5 9 5v11l-9 5-9-5V7Zm0 0 9 5 9-5M12 12v11M7.5 4.5l9 5v5"/></svg>
         <span data-t="orders">الطلبات</span>
       </a>
@@ -105,7 +109,7 @@
   <nav class="pdp-breadcrumbs">
     <a href="index.html" data-t="home">الرئيسية</a>
     <span class="sep">›</span>
-    <a href="market.html" id="breadcrumbCategory" data-t="category">الإلكترونيات</a>
+    <a href="search.html" id="breadcrumbCategory" data-t="category">الإلكترونيات</a>
     <span class="sep">›</span>
     <span id="breadcrumbTitle" class="current-crumb">تفاصيل المنتج</span>
   </nav>
@@ -115,7 +119,7 @@
   <section id="unavailable" class="pdp-state-box" hidden>
     <h2 data-t="unavailable">المنتج غير متاح حالياً</h2>
     <p data-t="unavailableCopy">قد يكون الرابط غير صحيح أو توقف المتجر عن نشر هذا المنتج.</p>
-    <a href="market.html" class="btn-hero-primary" data-t="shop">تصفح المنتجات الأخرى</a>
+    <a href="search.html" class="btn-hero-primary" data-t="shop">تصفح المنتجات الأخرى</a>
   </section>
   <section id="failure" class="pdp-state-box" hidden>
     <h2 data-t="error">تعذّر تحميل المنتج</h2>

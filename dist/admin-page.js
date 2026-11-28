@@ -19,6 +19,10 @@
       if (!access.admin) throw {code:'ADMIN_REQUIRED'};
       w.$('adminControls').hidden = false;
       await loadDirectory(request);
+      try {
+        const feat = await request('bemo_admin_features', { operation: 'GET' });
+        if (feat) fillFeatures(feat);
+      } catch (_) {}
     }),
     onClear: () => { w.$('adminControls').hidden = true; data=null;query='';page=0;section='accounts';draw();form.reset(); layout(); },
     onLanguage: () => {layout();draw();}
@@ -68,7 +72,7 @@ function draw(){
  const b=button(k==='receipts'?w.t(k):w.t(k)+' · '+(data.counts?.[k]||0),()=>{section=k;page=0;query='';refresh();});
  b.setAttribute('aria-pressed',String(k===section));metrics.append(b);}
  metrics.append(el('span',w.t('cases')+' · '+data.cases));
- const search=el('form',null,'form-actions'),input=el('input');input.value=query;input.placeholder=w.t('search');input.setAttribute('aria-label',w.t('search'));input.maxLength=160;
+ const search=el('form',null,'form-actions'),input=el('input');input.value=query;input.placeholder=w.lang()==='ar'?'ابحث بالاسم، @username، الإيميل، الهاتف، المنطقة أو رقم الطلب':'Search by name, @username, email, phone, region or order ID';input.setAttribute('aria-label',w.t('search'));input.maxLength=160;
  const submit=el('button',w.t('search'),'primary-button');search.append(input,submit);search.onsubmit=e=>{e.preventDefault();query=input.value.trim();page=0;refresh();};
  root.append(metrics,el('h2',w.t(section)),search);
  if(section==='receipts'&&data.rows.length)root.append(button(w.lang()==='ar'?'تصدير النتائج':'Export results',()=>{
@@ -80,6 +84,8 @@ function draw(){
  article.append(el('strong',row.title),el('p',[row.status,row.detail,row.related].filter(Boolean).join(' · ')),el('small',row.id+' · '+new Date(row.created_at).toLocaleDateString(w.lang())));
  const choices=section==='accounts'?['notify',row.status==='ACTIVE'?'account_suspend':'account_restore']:section==='stores'?[row.status==='ACTIVE'?'store_suspend':'store_restore','verify','reject']:section==='products'?[row.status==='SUSPENDED'?'product_restore':'product_suspend']:[];
  for(const op of choices)actions.append(button(w.t(op),()=>operate(op,row)));
+ if(section==='accounts')actions.append(button(w.lang()==='ar'?'📦 تتبع طلبات المستخدم':'Track user orders',()=>{const i=w.$('adminTrackInput');if(i){i.value=row.username||row.email||row.id;runTrack(i.value);}}));
+ if(section==='orders')actions.append(button(w.lang()==='ar'?'🔍 تتبع الطلب الكامل':'Track full order',()=>{const i=w.$('adminTrackInput');if(i){i.value=row.id;runTrack(row.id);}}));
  article.append(actions);root.append(article);}
  if(page)nav.append(button(w.t('prev'),()=>{page--;refresh();}));
  if(data.rows.length===25)nav.append(button(w.t('next'),()=>{page++;refresh();}));root.append(nav);
@@ -169,6 +175,64 @@ function draw(){
     drawTickets();
     drawSecurity();
   }
+  function fillFeatures(feat) {
+    if (w.$('toggleCommissionChk')) w.$('toggleCommissionChk').checked = feat.commission_enabled !== false;
+    if (w.$('togglePrivacyHideChk')) w.$('togglePrivacyHideChk').checked = feat.hide_buyer_before_accept !== false;
+    if (w.$('adminCommRateInput') && feat.basis_points != null) w.$('adminCommRateInput').value = String(feat.basis_points / 100);
+  }
+  function drawTrackMatches(matches) {
+    const box = w.$('adminTrackResults');
+    if (!box) return;
+    box.replaceChildren();
+    if (!matches || !matches.length) {
+      box.append(el('p', w.lang() === 'ar' ? 'لا توجد طلبات مطابقة لبيانات البحث.' : 'No matching orders found.'));
+      return;
+    }
+    for (const m of matches) {
+      const o = m.order, d = o.delivery || {}, buyer = m.buyer;
+      const card = el('div', null, 'account-card');
+      card.style.cssText = 'padding:14px;border:1px solid var(--bemo-border);border-radius:10px;background:var(--bemo-surface);';
+      card.append(el('strong', `#${o.id} · ${o.store_title} (${o.state})`));
+      card.append(el('p', `المشتري: ${buyer ? `${buyer.display_name} (@${buyer.username}) · ${buyer.email || ''}` : (d.recipient || '—')} · هاتف: ${d.phone || '—'}`));
+      card.append(el('p', `العنوان والمنطقة: ${[d.city, d.region, d.country, d.address].filter(Boolean).join(' — ')}`));
+      card.append(el('p', `الإجمالي: ${window.BemoLive.money(o.total_minor, o.currency, w.lang())} ${m.hold ? `· عمولة (${m.hold.state}): ${window.BemoLive.money(m.hold.amount_minor, m.hold.currency, w.lang())}` : ''}${m.receipt_number ? ` · وصل: ${m.receipt_number.slice(0, 8)}` : ''}`));
+      if (o.events?.length) {
+        const tl = el('small', 'المراحل: ' + o.events.map(ev => `${ev.action} (${new Date(ev.created_at).toLocaleString(w.lang())})`).join(' ➔ '));
+        tl.style.cssText = 'display:block;margin-top:6px;color:var(--bemo-muted);';
+        card.append(tl);
+      }
+      box.append(card);
+    }
+    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  function runTrack(queryStr) {
+    w.run(async request => {
+      const res = await request('bemo_admin_track_order', { query: queryStr });
+      drawTrackMatches(res.matches || []);
+    });
+  }
+  w.$('adminTrackForm')?.addEventListener('submit', e => {
+    e.preventDefault();
+    const val = w.$('adminTrackInput')?.value?.trim();
+    if (val) runTrack(val);
+  });
+  w.$('adminFeaturesForm')?.addEventListener('submit', e => {
+    e.preventDefault();
+    w.run(async request => {
+      const bp = Math.round(Number(w.$('adminCommRateInput')?.value || 0) * 100);
+      const next = await request('bemo_admin_features', {
+        operation: 'SET',
+        commission_enabled: Boolean(w.$('toggleCommissionChk')?.checked),
+        hide_buyer_before_accept: Boolean(w.$('togglePrivacyHideChk')?.checked),
+        basis_points: bp
+      });
+      fillFeatures(next);
+      if (w.$('adminFeaturesStatus')) {
+        w.$('adminFeaturesStatus').textContent = `✓ تم الحفظ: العمولة ${next.commission_enabled ? 'مفعّلة' : 'متوقفة'} (${next.basis_points / 100}%) · إخفاء بيانات الطلبات ${next.hide_buyer_before_accept ? 'مفعّل' : 'متوقف'}`;
+      }
+      await loadDirectory(request);
+    }, 'saving');
+  });
   initOperationsHub();
   w.start();
 })();

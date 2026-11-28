@@ -21,10 +21,19 @@ html[data-theme=dark] :is(button,input,select,textarea){color:var(--ink)}html[da
 @media(max-width:480px){.brand,.preview-logo{font-size:25px}.brand:before,.preview-logo:before{width:36px;height:36px;border-radius:11px;font-size:22px}.header-row{min-height:74px;gap:8px}.header-row nav{gap:7px}.language-button{padding-inline:9px}.theme-button{min-width:38px;min-height:38px}.header-row nav>a{font-size:11px}.main-campaign{min-height:295px}.campaign-copy{max-width:95%;padding:27px}.campaign-copy h1{font-size:29px}.campaign-copy>p{font-size:12px;max-width:85%}.side-campaigns{display:none}.module-heading h2{font-size:21px}.fast-category-img{width:56px;height:56px}.fast-category strong{font-size:11px}.fast-categories{gap:16px 10px;border-radius:22px}.store-grid{grid-template-columns:minmax(0,1fr)}.buyer-layout #deliveryForm{padding:20px}.market-view-nav{gap:4px}.market-view-nav a{max-width:100px}.gallery img{width:90px;height:90px}.product-info{padding:10px}.seller-layout .merchant-heading{flex-direction:column;align-items:start}.merchant-heading h1{font-size:27px}.account-card h2{font-size:22px}}
 
 /* Homepage density pass: match the reference marketplace rhythm. */
-.nav-shell{background:#101f3c;color:#fff;border-color:#263653}
-.category-nav .merchant-link,.category-nav .nav-offer{color:#ffb35f}
+.top-flash-bar{background:var(--bemo-navy-dark,#0B1528);color:#fff;font-size:11px;min-height:36px;display:flex;align-items:center}
+.flash-inner{display:flex;align-items:center;justify-content:space-between;width:100%;gap:12px;flex-wrap:wrap;padding-block:6px}
+.top-flash-links{display:flex;align-items:center;gap:10px}
+.flash-badge{background:var(--bemo-sale,#D71920);color:#fff;font-weight:800;font-size:10px;padding:2px 6px;border-radius:3px}
+.nav-shell{background:var(--bemo-surface,#fff);color:var(--bemo-text,#0F172A);border-top:1px solid var(--bemo-border,#E2E8F0);border-bottom:1px solid var(--bemo-border,#E2E8F0)}
+.category-nav .all-categories-menu,.category-nav .top-nav-links a{color:var(--bemo-text,#0F172A)}
+.category-nav .merchant-link,.category-nav .nav-offer{color:var(--bemo-primary,#FF5000);font-weight:700}
+.category-nav .highlight-link{color:var(--bemo-sale,#D71920);font-weight:700}
 .category-nav summary{background:#ff6a00;color:#fff;border-radius:9px;padding-inline:14px}
 .category-nav #categoryFlyout{color:var(--ink);background:var(--surface)}
+html[data-theme=dark] .nav-shell{background:var(--surface,#131E35);color:var(--ink,#F8FAFC);border-color:var(--border,#223250)}
+html[data-theme=dark] .category-nav .all-categories-menu,html[data-theme=dark] .category-nav .top-nav-links a{color:var(--ink,#F8FAFC)}
+html[data-theme=dark] .category-nav .merchant-link,html[data-theme=dark] .category-nav .nav-offer{color:#ffb35f}
 .module-heading h2{border-inline-start:4px solid #ff6a00;padding-inline-start:10px}
 .review-strip,.module-note,.campaign-copy .sample-pill,.mini-campaign .sample-pill,.photo-note{display:none}
 .utility-inner{min-height:30px}

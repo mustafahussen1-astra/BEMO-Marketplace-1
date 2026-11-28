@@ -23,11 +23,18 @@
   <script src="pwa-installer.js" defer></script>
   <style>
     .profile-hero-card { padding: 0 !important; overflow: hidden; }
-    .profile-hero-banner { height: 112px; background: linear-gradient(135deg, #0F1E36 0%, #1E3A8A 55%, #FF5000 165%); position: relative; }
+    .profile-hero-banner { height: 128px; background: linear-gradient(125deg, #0F1E36 0%, #1D4ED8 55%, #FF5000 140%); position: relative; }
+    .profile-hero-banner::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 80% 20%, rgba(255,255,255,0.16), transparent 60%); }
     .profile-hero-inner { padding: 0 28px 28px; }
-    .profile-hero-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-top: -42px; flex-wrap: wrap; }
-    .profile-avatar-wrap { position: relative; width: 88px; height: 88px; flex-shrink: 0; }
-    .profile-avatar-wrap .account-avatar { width: 88px; height: 88px; border-radius: 22px; border: 4px solid var(--bemo-surface, #fff); box-shadow: 0 8px 20px rgba(0,0,0,0.16); font-size: 32px; overflow: hidden; display: grid; place-items: center; }
+    .profile-hero-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-top: -46px; flex-wrap: wrap; position: relative; z-index: 2; }
+    .profile-avatar-wrap { position: relative; width: 92px; height: 92px; flex-shrink: 0; }
+    .profile-avatar-wrap .account-avatar { width: 92px; height: 92px; border-radius: 24px; border: 4px solid var(--bemo-surface, #fff); box-shadow: 0 10px 25px rgba(15,30,54,0.2); font-size: 34px; overflow: hidden; display: grid; place-items: center; }
+    .profile-stats-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+    .profile-stat-card { background: var(--bemo-surface-secondary); border: 1px solid var(--bemo-border); border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; }
+    .profile-stat-icon { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; font-size: 18px; background: var(--bemo-surface); border: 1px solid var(--bemo-border); }
+    .profile-tabs-bar { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0 14px; padding: 5px; background: var(--bemo-surface-secondary); border-radius: 14px; border: 1px solid var(--bemo-border); }
+    .profile-tab-btn { flex: 1; min-width: 140px; border: none; background: transparent; color: var(--bemo-muted); padding: 9px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.15s ease; }
+    .profile-tab-btn.active { background: var(--bemo-surface); color: #FF5000; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
     .avatar-cam-btn { position: absolute; bottom: -4px; inset-inline-end: -4px; background: #FF5000; color: #fff; border: 2px solid var(--bemo-surface, #fff); width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
     .profile-handle-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
     .handle-pill { font-size: 13px; font-weight: 700; color: #FF5000; background: var(--bemo-primary-soft, #FFF1E8); padding: 2px 10px; border-radius: 20px; direction: ltr; unicode-bidi: plaintext; }
@@ -86,9 +93,13 @@
           <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.8" fill="none"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
           <span>الرئيسية</span>
         </a>
-        <a class="header-action-btn" href="orders.html">
+        <a class="header-action-btn" href="search.html">
+          <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M3 8h18l-2-5H5L3 8Zm1 0v13h16V8"/></svg>
+          <span>تسوق</span>
+        </a>
+        <a class="header-action-btn" href="orders.html?view=buyer">
           <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.8" fill="none"><path d="m3 7 9-5 9 5v11l-9 5-9-5V7Zm0 0 9 5 9-5M12 12v11"/></svg>
-          <span>طلباتي</span>
+          <span>الطلبات</span>
         </a>
         <a class="header-action-btn" href="market.html?view=cart">
           <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M5 7h14l1 14H4L5 7Z"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/></svg>
@@ -293,6 +304,31 @@
             <button id="signOutButton" class="secondary-button" type="button" style="min-height:38px;padding:6px 14px;font-size:12px;">تسجيل الخروج</button>
           </div>
 
+          <!-- Profile Live Activity Stats -->
+          <div class="profile-stats-row">
+            <div class="profile-stat-card">
+              <div class="profile-stat-icon">📦</div>
+              <div>
+                <strong id="statOrdersCount" style="display:block;font-size:15px;color:var(--bemo-text);">0</strong>
+                <span style="font-size:11px;color:var(--bemo-muted);">طلباتي كمشتري</span>
+              </div>
+            </div>
+            <div class="profile-stat-card">
+              <div class="profile-stat-icon">📍</div>
+              <div>
+                <strong id="statAddressesCount" style="display:block;font-size:15px;color:var(--bemo-text);">0</strong>
+                <span style="font-size:11px;color:var(--bemo-muted);">عناوين محفوظة</span>
+              </div>
+            </div>
+            <div class="profile-stat-card">
+              <div class="profile-stat-icon">🏪</div>
+              <div>
+                <strong id="statStoreLabel" style="display:block;font-size:13px;color:var(--bemo-text);">حساب شخصي</strong>
+                <span style="font-size:11px;color:var(--bemo-muted);">حالة المتجر</span>
+              </div>
+            </div>
+          </div>
+
           <!-- Profile Completeness Progress -->
           <div class="completeness-box">
             <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;">
@@ -305,9 +341,9 @@
 
           <!-- Quick Shortcuts -->
           <div class="profile-shortcuts-grid">
-            <a href="orders.html" class="shortcut-tile">
+            <a href="orders.html?view=buyer" class="shortcut-tile">
               <div style="font-size:20px;margin-bottom:4px;">📦</div>
-              <strong style="font-size:12px;display:block;">طلباتي</strong>
+              <strong style="font-size:12px;display:block;">الطلبات</strong>
             </a>
             <a href="orders.html?view=saved" class="shortcut-tile">
               <div style="font-size:20px;margin-bottom:4px;">❤️</div>
@@ -323,6 +359,13 @@
             </a>
           </div>
 
+          <!-- Interactive Profile Tabs -->
+          <div class="profile-tabs-bar" role="tablist">
+            <button type="button" id="profTabInfo" class="profile-tab-btn active" role="tab" aria-selected="true">👤 البيانات الشخصية والعنوان</button>
+            <button type="button" id="profTabSecurity" class="profile-tab-btn" role="tab" aria-selected="false">🔐 الأمان، الجلسات والخصوصية</button>
+          </div>
+
+          <div id="profSectionInfo">
           <form id="profileForm" class="account-form" style="margin-top:8px;">
             <div class="field-pair">
               <div>
@@ -367,9 +410,10 @@
               <button class="primary-button" type="submit" style="background:#FF5000;color:#fff;">حفظ تحديثات البروفايل ✓</button>
             </div>
           </form>
+          </div>
 
-          <!-- Password & Advanced Completeness -->
-          <div style="margin-top:20px;padding-top:18px;border-top:1px solid var(--bemo-border);display:grid;gap:12px;">
+          <!-- Password & Security Tab -->
+          <div id="profSectionSecurity" hidden style="margin-top:8px;display:grid;gap:12px;">
             <form id="passwordForm" class="account-form" style="margin:0;padding:14px;border:1px solid var(--bemo-border);border-radius:12px;background:var(--bemo-surface-secondary);">
               <label for="newPasswordInput" style="font-weight:700;margin-top:0;">🔑 تعيين أو تغيير كلمة المرور <span class="optional">(اختياري)</span></label>
               <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;">
@@ -378,33 +422,28 @@
               </div>
             </form>
 
-            <details style="border:1px solid var(--bemo-border);border-radius:12px;padding:12px 14px;background:var(--bemo-surface-secondary);">
-              <summary style="cursor:pointer;font-weight:700;font-size:13px;color:var(--bemo-text);">⚙️ الإشعارات، الجلسات النشطة، تنزيل البيانات وحذف الحساب</summary>
-              <div style="display:grid;gap:12px;margin-top:12px;">
-                <form id="notifPrefsForm" style="padding:12px;border:1px solid var(--bemo-border);border-radius:8px;background:var(--bemo-surface);">
-                  <strong style="display:block;font-size:13px;margin-bottom:8px;color:var(--bemo-text);">إدارة تفضيلات الإشعارات</strong>
-                  <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:13px;">
-                    <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="prefOrders" checked> تحديثات الطلبات</label>
-                    <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="prefSecurity" checked> تنبيهات الأمان</label>
-                    <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="prefPromos"> العروض</label>
-                  </div>
-                  <button type="submit" class="secondary-button" style="margin-top:10px;font-size:12px;">حفظ التفضيلات</button>
-                </form>
-
-                <div style="padding:12px;border:1px solid var(--bemo-border);border-radius:8px;background:var(--bemo-surface);">
-                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-                    <strong style="font-size:13px;color:var(--bemo-text);">الجلسات النشطة</strong>
-                    <button type="button" id="signOutAllBtn" class="text-button" style="font-size:12px;">إنهاء جميع الجلسات</button>
-                  </div>
-                  <div id="sessionsList" style="font-size:12px;color:var(--bemo-muted);"></div>
-                </div>
-
-                <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;">
-                  <button type="button" id="exportDataBtn" class="secondary-button" style="font-size:12px;">📥 تنزيل بياناتي الشخصية (JSON)</button>
-                  <button type="button" id="deleteAccountBtn" class="text-button" style="color:#DC2626;font-size:12px;font-weight:700;">🗑️ طلب حذف الحساب</button>
-                </div>
+            <form id="notifPrefsForm" style="padding:14px;border:1px solid var(--bemo-border);border-radius:12px;background:var(--bemo-surface-secondary);">
+              <strong style="display:block;font-size:13px;margin-bottom:8px;color:var(--bemo-text);">🔔 إدارة تفضيلات الإشعارات</strong>
+              <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:13px;">
+                <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="prefOrders" checked> تحديثات الطلبات</label>
+                <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="prefSecurity" checked> تنبيهات الأمان</label>
+                <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="prefPromos"> العروض</label>
               </div>
-            </details>
+              <button type="submit" class="secondary-button" style="margin-top:10px;font-size:12px;">حفظ التفضيلات</button>
+            </form>
+
+            <div style="padding:14px;border:1px solid var(--bemo-border);border-radius:12px;background:var(--bemo-surface-secondary);">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                <strong style="font-size:13px;color:var(--bemo-text);">💻 الجلسات النشطة</strong>
+                <button type="button" id="signOutAllBtn" class="text-button" style="font-size:12px;">إنهاء جميع الجلسات</button>
+              </div>
+              <div id="sessionsList" style="font-size:12px;color:var(--bemo-muted);"></div>
+            </div>
+
+            <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:8px 0;">
+              <button type="button" id="exportDataBtn" class="secondary-button" style="font-size:12px;">📥 تنزيل بياناتي الشخصية (JSON)</button>
+              <button type="button" id="deleteAccountBtn" class="text-button" style="color:#DC2626;font-size:12px;font-weight:700;">🗑️ طلب حذف الحساب</button>
+            </div>
           </div>
         </div>
       </section>

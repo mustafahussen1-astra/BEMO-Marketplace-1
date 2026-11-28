@@ -151,7 +151,7 @@
     let remote = [];
     try {
       const cfg = window.BEMO_BACKEND;
-      const isLocal = (() => { try { return Boolean(localStorage.getItem('bemo-local-session-v1') || sessionStorage.getItem('bemo-policies-skip')); } catch (_) { return false; } })();
+      const isLocal = (() => { try { return Boolean(localStorage.getItem('bemo-auth-session') || sessionStorage.getItem('bemo-policies-skip')); } catch (_) { return false; } })();
       if (!isLocal && window.supabase?.createClient && cfg?.url && cfg?.publishableKey) {
         const client = window.supabase.createClient(cfg.url, cfg.publishableKey, { auth: { persistSession: false } });
         const res = await client.rpc('bemo_list_policies');

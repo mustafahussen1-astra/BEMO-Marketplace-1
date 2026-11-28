@@ -137,9 +137,13 @@
           <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.8" fill="none"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
           <span>الرئيسية</span>
         </a>
-        <a href="orders.html" class="header-action-btn">
+        <a href="search.html" class="header-action-btn">
+          <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M3 8h18l-2-5H5L3 8Zm1 0v13h16V8"/></svg>
+          <span>تسوق</span>
+        </a>
+        <a href="orders.html?view=buyer" class="header-action-btn">
           <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.8" fill="none"><path d="m3 7 9-5 9 5v11l-9 5-9-5V7Zm0 0 9 5 9-5M12 12v11"/></svg>
-          <span>طلباتي</span>
+          <span>الطلبات</span>
         </a>
         <a href="account.html" class="header-action-btn">
           <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.8" fill="none"><circle cx="12" cy="8" r="4"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg>
@@ -189,7 +193,7 @@
           <div class="store-title-badge">
             <h1 id="storeName">اسم المتجر</h1>
             <span class="verified-pill">✔ متجر موثق</span>
-            <span style="font-size:12px;color:#FEF08A;font-weight:700;">★ 4.9 (1.8K تقييم)</span>
+            <span id="storeRatingBadge" style="font-size:12px;color:#FEF08A;font-weight:700;">★ تقييم جديد</span>
           </div>
           <p id="storeSlug" dir="ltr" style="font-size:13px;color:#94A3B8;margin:6px 0 0;"></p>
         </div>
@@ -251,6 +255,42 @@
           </nav>
         </section>
       </div>
+
+      <!-- Seller Reviews & Customer Feedback -->
+      <section id="storeReviewsSection" class="account-card" style="margin-top:24px;padding:24px;background:var(--bemo-surface,#fff);border:1px solid var(--bemo-border,#E2E8F0);border-radius:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+          <div>
+            <h2 style="font-size:18px;font-weight:800;margin:0;color:var(--bemo-text);">⭐ تقييمات البائع وآراء العملاء</h2>
+            <p id="sellerReviewsSummary" style="margin:4px 0 0;font-size:13px;color:var(--bemo-muted);">تقييمات موثوقة من حسابات المشترين المسجلين</p>
+          </div>
+          <span id="sellerReviewsAvgPill" style="background:var(--bemo-primary-soft,#FFF1E8);color:#FF5000;padding:6px 14px;border-radius:99px;font-weight:800;font-size:13px;">★ —</span>
+        </div>
+
+        <div id="sellerReviewGate" style="background:var(--bemo-surface-secondary,#F8FAFC);border:1px dashed var(--bemo-border,#CBD5E1);border-radius:10px;padding:14px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <span style="font-size:13px;color:var(--bemo-muted);">سجّل الدخول بحسابك لتتمكن من تقييم البائع وكتابة رأيك في الخدمة والتوصيل.</span>
+          <a href="account.html" class="primary-button" style="background:#FF5000;color:#fff;padding:7px 16px;font-size:12px;border-radius:8px;text-decoration:none;">تسجيل الدخول للتقييم</a>
+        </div>
+
+        <form id="sellerReviewForm" hidden style="display:grid;gap:10px;background:var(--bemo-surface-secondary,#F8FAFC);border:1px solid var(--bemo-border,#E2E8F0);border-radius:12px;padding:16px;margin-bottom:18px;">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <label for="sellerRatingSelect" style="font-size:13px;font-weight:700;">تقييمك للبائع:</label>
+            <select id="sellerRatingSelect" name="rating" style="padding:7px 12px;border-radius:8px;border:1px solid var(--bemo-border);">
+              <option value="5">★★★★★ (5/5 ممتاز جداً)</option>
+              <option value="4">★★★★☆ (4/5 جيد جداً)</option>
+              <option value="3">★★★☆☆ (3/5 متوسط)</option>
+              <option value="2">★★☆☆☆ (2/5 ضعيف)</option>
+              <option value="1">★☆☆☆☆ (1/5 غير مرضٍ)</option>
+            </select>
+          </div>
+          <textarea id="sellerReviewComment" name="comment" required minlength="3" maxlength="1000" rows="2" placeholder="اكتب رأيك وتجربتك مع هذا المتجر (سرعة الشحن، التعامل، التغليف)..." style="padding:10px;border-radius:8px;border:1px solid var(--bemo-border);font-family:inherit;"></textarea>
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <button type="submit" class="primary-button" style="background:#FF5000;color:#fff;padding:8px 18px;border-radius:8px;font-size:13px;font-weight:700;">نشر / تحديث تقييم البائع</button>
+            <span id="sellerReviewStatus" role="status" style="font-size:12px;color:#15803D;font-weight:700;"></span>
+          </div>
+        </form>
+
+        <div id="sellerReviewsList" style="display:grid;gap:10px;"></div>
+      </section>
     </div>
   </main>
 
@@ -259,9 +299,11 @@
     <span>© 2026 BEMO. منصة التجارة والتسوق المستقلة.</span>
   </footer>
 
+  <script src="vendor/supabase-2.118.0.js"></script>
   <script src="backend-config.js"></script>
   <script src="local-workspace.js"></script>
   <script src="live-commerce.js"></script>
+  <script src="account-session.js"></script>
   <script src="catalog-filters.js"></script>
   <script src="bemo-region.js"></script>
   <script src="store-page.js"></script>
