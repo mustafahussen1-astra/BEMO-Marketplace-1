@@ -139,8 +139,9 @@
     const store_title = cartItem.store_title || matchedProd?.store_title || matchedProd?.store || 'Noor Fashion';
     const store_slug = cartItem.store_slug || matchedProd?.store_slug || 'noor-fashion';
     const image = cartItem.image || matchedProd?.image || (matchedProd?.images && matchedProd.images[0]) || 'https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=400&auto=format&fit=crop&q=80';
-    const price = cartItem.price_minor ? (cartItem.price_minor / 100) : (matchedVariant ? (matchedVariant.price_minor / 100) : (matchedProd?.price || 45));
     const currency = cartItem.currency || matchedProd?.currency || 'USD';
+    const scale = 10 ** (live?.digits(currency) ?? 2);
+    const price = cartItem.price_minor ? (cartItem.price_minor / scale) : (matchedVariant ? (matchedVariant.price_minor / scale) : (matchedProd?.price || 45));
     const variant_label = cartItem.variant_label || matchedVariant?.label || (lang === 'ar' ? 'اللون / المقاس القياسي' : 'Standard option');
     const delivery_fee = matchedProd?.delivery_fee || 45; // default reasonable COD delivery fee
 
@@ -376,50 +377,65 @@
     }
 
     const items = rawCart.map(resolveItem);
-    const orderId = `BEMO-ORD-${Math.floor(100000 + Math.random() * 900000)}`;
-    const activeCurrency = items[0]?.currency || 'USD';
-    const subtotal = items.reduce((acc, it) => acc + it.line_total, 0);
-    const discountAmount = appliedDiscount > 0 ? subtotal * appliedDiscount : 0;
-    const finalTotal = $('summaryGrandTotal').textContent;
+    let orderId = `BEMO-ORD-${Math.floor(100000 + Math.random() * 900000)}`;
+    const deliveryObj = { recipient, phone, country, region, city, address, note };
+    let placedViaScope = false;
 
-    // Create realistic local tracked order
-    const localOrder = {
-      id: orderId,
-      created_at: new Date().toISOString(),
-      accepted_at: null,
-      state: 'PENDING_SELLER',
-      currency: activeCurrency,
-      items: items.map(it => ({
-        variant_id: it.variant_id,
-        title: it.title,
-        variant_label: it.variant_label,
-        quantity: it.quantity,
-        unit_price_minor: Math.round(it.price * 100),
-        currency: it.currency,
-        store_title: it.store_title,
-        image: it.image
-      })),
-      delivery: {
-        recipient,
-        phone,
-        country,
-        region,
-        city,
-        address,
-        note
-      },
-      total_minor: Math.round(subtotal * 100),
-      events: [
-        { action: 'ORDER_CREATED', state: 'PENDING_SELLER', created_at: new Date().toISOString() }
-      ]
-    };
+    if (api && api.getState().phase === 'ready') {
+      try {
+        const res = await api.orderScope().request('bemo_place_order', {
+          items: items.map(it => ({
+            variant_id: it.variant_id,
+            quantity: it.quantity,
+            title: it.title,
+            variant_label: it.variant_label,
+            price: it.price,
+            currency: it.currency,
+            store_title: it.store_title,
+            store_slug: it.store_slug
+          })),
+          delivery: deliveryObj,
+          promo_code: promoCode || null
+        });
+        if (!res.error && res.data?.orders?.[0]?.id) {
+          orderId = res.data.orders[0].id;
+          placedViaScope = true;
+        }
+      } catch (_) {}
+    }
 
-    // Save to local storage orders
-    try {
-      const prevOrders = JSON.parse(localStorage.getItem('bemo-orders-local') || '[]');
-      prevOrders.unshift(localOrder);
-      localStorage.setItem('bemo-orders-local', JSON.stringify(prevOrders));
-    } catch (_) {}
+    if (!placedViaScope) {
+      const activeCurrency = items[0]?.currency || 'USD';
+      const subtotal = items.reduce((acc, it) => acc + it.line_total, 0);
+      const scale = 10 ** (live?.digits(activeCurrency) ?? 2);
+      const localOrder = {
+        id: orderId,
+        created_at: new Date().toISOString(),
+        accepted_at: null,
+        state: 'PENDING_SELLER',
+        currency: activeCurrency,
+        items: items.map(it => ({
+          variant_id: it.variant_id,
+          title: it.title,
+          variant_label: it.variant_label,
+          quantity: it.quantity,
+          unit_price_minor: Math.round(it.price * (10 ** (live?.digits(it.currency) ?? 2))),
+          currency: it.currency,
+          store_title: it.store_title,
+          image: it.image
+        })),
+        delivery: deliveryObj,
+        total_minor: Math.round(subtotal * scale),
+        events: [
+          { action: 'ORDER_CREATED', state: 'PENDING_SELLER', created_at: new Date().toISOString() }
+        ]
+      };
+      try {
+        const prevOrders = JSON.parse(localStorage.getItem('bemo-orders-local') || '[]');
+        prevOrders.unshift(localOrder);
+        localStorage.setItem('bemo-orders-local', JSON.stringify(prevOrders));
+      } catch (_) {}
+    }
 
     // Clear bag
     live.clear();

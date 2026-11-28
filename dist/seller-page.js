@@ -77,9 +77,9 @@
     };
 
     // KPIs
-    $('kpiSales').textContent = `${(data.sales_total || 124500).toLocaleString()} ${sym}`;
-    $('kpiOrders').textContent = `${data.orders || 342} ${lang === 'ar' ? 'طلب' : 'orders'}`;
-    $('kpiProducts').textContent = `${data.products || 18} ${lang === 'ar' ? 'منتج' : 'products'}`;
+    $('kpiSales').textContent = `${(data.sales_total ?? 0).toLocaleString()} ${sym}`;
+    $('kpiOrders').textContent = `${data.orders ?? 0} ${lang === 'ar' ? 'طلب' : 'orders'}`;
+    $('kpiProducts').textContent = `${data.products ?? 0} ${lang === 'ar' ? 'منتج' : 'products'}`;
 
     // 14-day Trend Chart
     const trendEl = $('trend');
@@ -104,10 +104,11 @@
       row.className = 'recent-order';
       const stateLabel = (states[o.state] || [o.state, o.state])[lang === 'ar' ? 0 : 1];
       const isPending = o.state === 'PENDING_SELLER';
+      const moneyTxt = live?.money ? live.money(o.total_minor, o.currency, lang) : `${(o.total_minor / 100).toLocaleString()} ${o.currency}`;
       row.innerHTML = `
         <a href="orders.html?view=seller&id=${o.id}" style="color:#2563EB;font-weight:700;">#${o.id.slice(0, 12)}</a>
         <span class="order-pill" style="background:${isPending ? '#FFF1F2;color:#BE123C;border:1px solid #FECDD3;' : '#DCFCE7;color:#15803D;'}">${stateLabel}</span>
-        <strong style="color:#171717;">${(o.total_minor / 100).toLocaleString()} ${o.currency}</strong>
+        <strong style="color:#171717;">${moneyTxt}</strong>
         <span style="font-size:12px;color:#888;">${new Intl.DateTimeFormat(lang, { month: 'short', day: 'numeric' }).format(new Date(o.created_at))}</span>
       `;
       recentEl.appendChild(row);
@@ -118,7 +119,7 @@
     codEl.replaceChildren();
     for (const r of data.cod_by_currency) {
       const span = document.createElement('span');
-      span.textContent = `${(r.total_minor / 100).toLocaleString()} ${r.currency}`;
+      span.textContent = live?.money ? live.money(r.total_minor, r.currency, lang) : `${(r.total_minor / 100).toLocaleString()} ${r.currency}`;
       codEl.appendChild(span);
     }
   }
@@ -179,7 +180,7 @@
         renderDashboard(res.store || { title, slug });
       } else {
         // Local fallback for immediate testing
-        const localStore = { id: `store-${Date.now()}`, title, slug, description: desc, status: 'ACTIVE' };
+        const localStore = { id: crypto.randomUUID(), title, slug, description: desc, status: 'ACTIVE' };
         localStorage.setItem('bemo-local-store', JSON.stringify(localStore));
         window.BemoToast?.(lang === 'ar' ? 'تم إنشاء وتفعيل متجرك بنجاح!' : 'Store created successfully!');
         renderDashboard(localStore);

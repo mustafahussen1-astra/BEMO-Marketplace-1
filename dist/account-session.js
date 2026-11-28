@@ -642,10 +642,10 @@
     }
   }
   const merchantMethods = new Set(['bemo_topups','bemo_merchant_catalog','bemo_save_store_settings','bemo_save_product','bemo_save_variant','bemo_adjust_stock','bemo_prepare_media','bemo_finish_media','bemo_product_status','bemo_merchant_media']);
-  for(const method of ['bemo_publish_store_profile','bemo_save_listing','bemo_save_priced_variant','bemo_console','bemo_console_action','bemo_delivery_workspace','bemo_save_delivery_regions','bemo_store_workspace','bemo_save_store_profile','bemo_seller_dashboard','bemo_list_addresses','bemo_save_address','bemo_delete_address']) merchantMethods.add(method);
+  for(const method of ['bemo_delete_product','bemo_publish_store_profile','bemo_save_listing','bemo_save_priced_variant','bemo_console','bemo_console_action','bemo_delivery_workspace','bemo_save_delivery_regions','bemo_store_workspace','bemo_save_store_profile','bemo_seller_dashboard','bemo_list_addresses','bemo_save_address','bemo_delete_address']) merchantMethods.add(method);
   for (const method of ['bemo_set_discovery_entry','bemo_support_decision_with_hold','bemo_finance_admin_action','bemo_finance_admin_workspace','bemo_workspace_access','bemo_balance_workspace','bemo_save_commission_rule','bemo_resolve_commission_hold','bemo_quote_cart','bemo_place_order','bemo_list_orders','bemo_get_order','bemo_receipt_finance','bemo_receipt_directory','bemo_order_receipt','bemo_order_action','bemo_support_queue','bemo_support_case','bemo_support_decision','bemo_notifications']) merchantMethods.add(method);
   const merchantErrors = new Set(['STORE_UNAVAILABLE','SETTINGS_INVALID','SETTINGS_REQUIRED','VERSION_CONFLICT','CURRENCY_LOCKED','PRODUCT_INVALID','PRODUCT_UNAVAILABLE','VARIANT_INVALID','VARIANT_UNAVAILABLE','VARIANT_LIMIT','STOCK_INVALID','INSUFFICIENT_STOCK','IDEMPOTENCY_CONFLICT','MEDIA_INVALID','MEDIA_LIMIT','MEDIA_UNAVAILABLE','MEDIA_UPLOAD_REQUIRED','PRODUCT_IMAGE_REQUIRED','VARIANT_REQUIRED','QUERY_INVALID']);
-  for(const code of ['DESTINATION_CHANGED','DESTINATION_REQUIRED','DELIVERY_UNAVAILABLE','DELIVERY_DUPLICATE','DELIVERY_INVALID','STORE_PROFILE_INVALID','TITLE_TAKEN','ADDRESS_INVALID','ADDRESS_LIMIT','ADDRESS_UNAVAILABLE']) merchantErrors.add(code);
+  for(const code of ['BALANCE_INSUFFICIENT','BALANCE_FROZEN','FINANCE_INVALID','RULE_INVALID','ADMIN_REQUIRED','STORE_REQUIRED','SKU_TAKEN','DESTINATION_CHANGED','DESTINATION_REQUIRED','DELIVERY_UNAVAILABLE','DELIVERY_DUPLICATE','DELIVERY_INVALID','STORE_PROFILE_INVALID','TITLE_TAKEN','ADDRESS_INVALID','ADDRESS_LIMIT','ADDRESS_UNAVAILABLE']) merchantErrors.add(code);
   for (const code of ['CART_INVALID','ITEM_UNAVAILABLE','STOCK_INSUFFICIENT','MIXED_CURRENCY','TOTAL_TOO_LARGE','RATE_LIMIT','CHECKOUT_INVALID','REQUEST_CONFLICT','QUOTE_EXPIRED','QUOTE_CHANGED','ORDER_UNAVAILABLE','ACTION_INVALID','TRANSITION_INVALID','REASON_REQUIRED','SUPPORT_REQUIRED','CASE_UNAVAILABLE','CASE_NOT_ASSIGNED','CASE_CONFLICT_OF_INTEREST','CASE_RESOLVED','RESTOCK_INVALID']) merchantErrors.add(code);
   async function merchantRequest(name, args) {
     if (!merchantMethods.has(name) || state.phase !== 'ready' || !actorId) return {data:null,error:failure('AUTH_REQUIRED')};
@@ -653,12 +653,18 @@
     try {
       const who=await context(ticket,expected);
       if (stale(ticket) || !who || actorId!==expected) return {data:null,error:failure('SESSION_CHANGED')};
+      if (who.isLocal && window.BemoLocalWorkspace) {
+        const localRes=await window.BemoLocalWorkspace.request(name, args || {}, who.session, snapshot());
+        if (stale(ticket) || actorId!==expected) return {data:null,error:failure('SESSION_CHANGED')};
+        if (localRes?.error) throw localRes.error;
+        return {data:localRes?.data ?? null,error:null};
+      }
       const result=await who.api.rpc(name,args || {});
       if (stale(ticket) || actorId!==expected) return {data:null,error:failure('SESSION_CHANGED')};
       if(result.error) throw result.error;
       return {data:result.data,error:null};
     } catch(error) {
-      const code=typeof error?.message==='string' ? error.message.replace(/^BEMO_/,'') : '';
+      const code=(typeof error?.code==='string'?error.code:'')||(typeof error?.message==='string' ? error.message.replace(/^BEMO_/,'') : '');
       return {data:null,error:merchantErrors.has(code)?failure(code):error?.code==='23505'?failure('SKU_TAKEN'):errorFor(error)};
     }
   }
@@ -668,6 +674,13 @@
     try {
       const who=await context(ticket,expected);
       if(stale(ticket)||!who||actorId!==expected) return {data:null,error:failure('SESSION_CHANGED')};
+      if(who.isLocal && window.BemoLocalWorkspace) {
+        if(action==='upload' && (!file || file.type!=='image/jpeg' || file.size<1 || file.size>5242880)) return {data:null,error:failure('MEDIA_INVALID')};
+        const localRes=await window.BemoLocalWorkspace.media(action,path,file);
+        if(stale(ticket)||actorId!==expected) return {data:null,error:failure('SESSION_CHANGED')};
+        if(localRes?.error) return {data:null,error:failure(localRes.error.code||'MEDIA_INVALID')};
+        return {data:localRes.data,error:null};
+      }
       let result;
       if(action==='upload') {
         if(!file || file.type!=='image/jpeg' || file.size<1 || file.size>5242880) return {data:null,error:failure('MEDIA_INVALID')};
@@ -693,6 +706,7 @@
     async uploadStoreImage(file) {
       const ticket=epoch,who=await context(ticket,actorId);
       if(!who||stale(ticket))throw {code:'SESSION_CHANGED'};
+      if(who.isLocal && window.BemoLocalWorkspace) return await window.BemoLocalWorkspace.uploadStoreImage(file,who.session);
       const ext={'image/jpeg':'jpg','image/png':'png'}[file.type];
       if(!ext||!file.size||file.size>5242880)throw {code:'MEDIA_INVALID'};
       const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(who.id));
@@ -707,6 +721,7 @@
       if(!expected || state.phase!=='ready')throw new Error('AUTH_REQUIRED');
       const who=await context(ticket,expected);
       if(!who||stale(ticket))throw new Error('SESSION_CHANGED');
+      if(who.isLocal && window.BemoLocalWorkspace) return await window.BemoLocalWorkspace.transferProof(fileOrPath,who.session);
       const bucket=who.api.storage.from('bemo-transfer-proofs');
       if(typeof fileOrPath==='string') {
         const result=await bucket.createSignedUrl(fileOrPath,60);

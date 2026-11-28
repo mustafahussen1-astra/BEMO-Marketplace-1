@@ -13,7 +13,8 @@
  function source(key,saved){
   if(field(key,'Remove').checked)return '';
   const path=saved?.[key+'_path'];
-  return urls.get(key)||(path?window.BEMO_BACKEND.url+'/storage/v1/object/public/bemo-store-images/'+path:'');
+  const local=path&&window.BemoLocalWorkspace?.getPublicMedia(path);
+  return urls.get(key)||local||(path?window.BEMO_BACKEND.url+'/storage/v1/object/public/bemo-store-images/'+path:'');
  }
  window.BemoBrand={
   reset(){for(const key of keys){revoke(key);field(key,'File').value='';field(key,'Remove').checked=false;}document.querySelector('.store-hero').style.backgroundImage='';document.getElementById('storeMark').replaceChildren();},

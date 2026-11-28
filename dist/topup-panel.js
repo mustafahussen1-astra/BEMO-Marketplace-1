@@ -1,5 +1,5 @@
 /* Enhanced BEMO Top-ups and Manual Bank Transfer Flow */
-window.BemoTopups = function(w) {
+window.BemoTopups = function(w, onUpdated) {
   const panel = document.createElement('section');
   panel.className = 'account-card topup-card';
   w.$('workspace').prepend(panel);
@@ -206,6 +206,7 @@ window.BemoTopups = function(w) {
             });
             window.BemoToast?.(text('تم تحديث حالة الحوالة بنجاح', 'Transfer updated successfully'));
             await load(req, true, Boolean(mine));
+            if (typeof onUpdated === 'function') await onUpdated(req);
           }, 'saving');
         };
 

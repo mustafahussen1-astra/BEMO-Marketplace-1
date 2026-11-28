@@ -81,13 +81,13 @@
 
   function selectVariant(v) {
     selectedVariant = v;
-    const isDiscounted = v.former_minor && v.former_minor > v.price_minor;
-    const priceVal = v.price_minor / 100;
-    const oldPriceVal = v.former_minor ? v.former_minor / 100 : null;
+    const scale = 10 ** (live?.digits(v.currency || product.currency || 'USD') ?? 2);
+    const priceVal = v.price_minor / scale;
+    const oldPriceVal = v.former_minor ? v.former_minor / scale : null;
 
-    $('price').textContent = formatMoney(priceVal, v.currency || product.currency);
+    $('price').textContent = live?.money && v.currency ? live.money(v.price_minor, v.currency, lang) : formatMoney(priceVal, v.currency || product.currency);
     if (oldPriceVal) {
-      $('oldPrice').textContent = formatMoney(oldPriceVal, v.currency || product.currency);
+      $('oldPrice').textContent = live?.money && v.currency ? live.money(v.former_minor, v.currency, lang) : formatMoney(oldPriceVal, v.currency || product.currency);
       $('oldPrice').hidden = false;
       const discountPercent = Math.round((1 - priceVal / oldPriceVal) * 100);
       $('badgeDiscount').textContent = `-${discountPercent}%`;
@@ -305,6 +305,13 @@
       const controller = new AbortController();
       const row = await live.product(id, controller.signal);
       if (row) {
+        if (Array.isArray(row.media)) {
+          await Promise.all(row.media.map(async m => {
+            if (!m.url && m.storage_key) {
+              try { m.url = await live.imageUrl(m.storage_key, controller.signal); } catch (_) {}
+            }
+          }));
+        }
         product = row;
         $('status').textContent = '';
         $('product').hidden = false;

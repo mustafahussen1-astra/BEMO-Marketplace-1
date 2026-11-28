@@ -25,8 +25,57 @@
     return `${amount.toFixed(2)} ${currency}`;
   }
 
+  let liveCatalog = [];
+
   function getCatalog() {
-    return window.BEMO_CATALOG || [];
+    const base = window.BEMO_CATALOG || [];
+    const seen = new Set(liveCatalog.map(x => x.id));
+    return [...liveCatalog, ...base.filter(x => !seen.has(x.id))];
+  }
+
+  async function syncLiveCatalog() {
+    if (!live?.catalog) return;
+    try {
+      const res = await live.catalog({});
+      if (!res?.products?.length) {
+        liveCatalog = [];
+        renderGrid();
+        return;
+      }
+      const mapped = [];
+      for (const p of res.products) {
+        const v = (p.variants || []).reduce((a, b) => !a || b.price_minor < a.price_minor ? b : a, null);
+        if (!v) continue;
+        const scale = 10 ** (live.digits(v.currency) ?? 2);
+        let img = '';
+        if (p.media?.[0]?.storage_key) {
+          try { img = await live.imageUrl(p.media[0].storage_key); } catch (_) {}
+        }
+        mapped.push({
+          id: p.id,
+          name: p.title,
+          ar: p.title,
+          description: p.description,
+          descriptionAr: p.description,
+          category: p.category,
+          store: p.store_title,
+          store_title: p.store_title,
+          store_slug: p.store_slug,
+          verified: true,
+          currency: v.currency,
+          price: v.price_minor / scale,
+          price_minor: v.price_minor,
+          oldPrice: v.former_minor ? v.former_minor / scale : null,
+          former_minor: v.former_minor || null,
+          image: img || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400',
+          variants: p.variants,
+          rating: 4.9,
+          soldCount: 'جديد'
+        });
+      }
+      liveCatalog = mapped;
+      renderGrid();
+    } catch (_) {}
   }
 
   function updateCartBadge() {
@@ -157,8 +206,8 @@
             </h3>
 
             <div class="card-price-row">
-              <span class="card-current-price">${formatMoney(item.price, item.currency)}</span>
-              ${item.oldPrice ? `<del class="card-old-price">${formatMoney(item.oldPrice, item.currency)}</del>` : ''}
+              <span class="card-current-price">${item.price_minor != null && live?.money ? live.money(item.price_minor, item.currency, lang) : formatMoney(item.price, item.currency)}</span>
+              ${item.oldPrice ? `<del class="card-old-price">${item.former_minor != null && live?.money ? live.money(item.former_minor, item.currency, lang) : formatMoney(item.oldPrice, item.currency)}</del>` : ''}
             </div>
 
             <div class="card-social-row">
@@ -270,5 +319,7 @@
   }
   updateCartBadge();
   window.addEventListener('bemo:region-change', renderGrid);
+  window.addEventListener('bemo:catalog', syncLiveCatalog);
   renderGrid();
+  syncLiveCatalog();
 })();

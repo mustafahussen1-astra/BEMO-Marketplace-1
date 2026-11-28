@@ -151,12 +151,16 @@
     let remote = [];
     try {
       const cfg = window.BEMO_BACKEND;
-      if (window.supabase?.createClient && cfg?.url && cfg?.publishableKey) {
+      const isLocal = (() => { try { return Boolean(localStorage.getItem('bemo-local-session-v1') || sessionStorage.getItem('bemo-policies-skip')); } catch (_) { return false; } })();
+      if (!isLocal && window.supabase?.createClient && cfg?.url && cfg?.publishableKey) {
         const client = window.supabase.createClient(cfg.url, cfg.publishableKey, { auth: { persistSession: false } });
         const res = await client.rpc('bemo_list_policies');
         if (!res.error && Array.isArray(res.data)) remote = res.data;
+        else try { sessionStorage.setItem('bemo-policies-skip', '1'); } catch (_) {}
       }
-    } catch (_) {}
+    } catch (_) {
+      try { sessionStorage.setItem('bemo-policies-skip', '1'); } catch (_) {}
+    }
 
     return STANDARD_POLICIES.map(base => {
       const rem = remote.find(r => r.slug === base.slug);
