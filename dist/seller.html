@@ -309,7 +309,12 @@
       </section>
 
       <!-- 4 KPI Metrics Grid (Matching 5SellerCenterDashboard.png) -->
-      <div class="metric-grid" id="metrics" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:20px;">
+      <div class="metric-grid" id="metrics" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:20px;">
+        <div class="metric" style="background:var(--bemo-surface,#FFF);border:1px solid rgba(255,80,0,0.35);border-top:3px solid #FF5000;border-radius:12px;padding:18px;">
+          <span style="font-size:12px;color:var(--bemo-muted,#737373);font-weight:600;">رصيد الحساب / المتجر</span>
+          <strong id="kpiStoreBalance" style="font-size:22px;font-weight:900;color:#FF5000;display:block;margin-top:4px;" dir="ltr">0 د.ع.</strong>
+          <a href="balance.html" style="display:inline-block;margin-top:4px;font-size:11px;font-weight:800;color:#FF5000;text-decoration:none;">💳 شحن الرصيد وتفاصيل المحفظة ←</a>
+        </div>
         <div class="metric" style="background:#FFF;border:1px solid #E5E5E5;border-top:3px solid #15803D;border-radius:12px;padding:18px;">
           <span style="font-size:12px;color:#737373;font-weight:600;">مبيعات COD المسلّمة</span>
           <strong id="kpiSales" style="font-size:26px;font-weight:900;color:#15803D;display:block;margin-top:4px;">124,500 EGP</strong>

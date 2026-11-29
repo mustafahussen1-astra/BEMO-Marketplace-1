@@ -389,17 +389,37 @@
     );
   }
 
+  function migrateAccountWalletToStore(db, actorId, storeId) {
+    const acctKey = 'acct:' + actorId;
+    if (db.balances[acctKey]) {
+      if (!db.balances[storeId]) db.balances[storeId] = {};
+      for (const [cur, row] of Object.entries(db.balances[acctKey])) {
+        if (!row || !cur) continue;
+        const target = ensureStoreCurrencyBalance(db, storeId, cur);
+        target.available_minor += Number(row.available_minor || 0);
+        target.reserved_minor += Number(row.reserved_minor || 0);
+      }
+      delete db.balances[acctKey];
+    }
+    if (db.finance_accounts[acctKey]) {
+      const targetAcct = db.finance_accounts[storeId] || (db.finance_accounts[storeId] = { store_id: storeId, frozen: false, version: 1, bank: {} });
+      if (db.finance_accounts[acctKey].frozen) targetAcct.frozen = true;
+      delete db.finance_accounts[acctKey];
+    }
+    for (const row of db.ledger) {
+      if (row.store_id === acctKey) row.store_id = storeId;
+    }
+    for (const row of db.topups) {
+      if (row.store_id === acctKey) row.store_id = storeId;
+    }
+  }
+
   function syncActorAndStore(db, localSession, stateSnapshot) {
     const profile = localSession?.profile || stateSnapshot?.profile || {};
     const identity = localSession?.identity || stateSnapshot?.identity || {};
     const rawId = profile.id || identity.id || profile.username || identity.email || 'local-guest';
     const actorId = stableUuid(rawId);
-    const uname = profile.username || ('user_' + actorId.slice(0, 8));
-
-    // Clean up any historical non-deterministic duplicate user entries with the same username
-    for (const [k, u] of Object.entries(db.users)) {
-      if (k !== actorId && u?.username === uname) delete db.users[k];
-    }
+    const uname = (profile.username || ('user_' + actorId.slice(0, 8))).toLowerCase();
 
     const existingUser = db.users[actorId];
 
@@ -407,11 +427,18 @@
       id: actorId,
       username: uname,
       display_name: profile.display_name || identity.name || existingUser?.display_name || 'مستخدم BEMO',
-      email: identity.email || profile.email || existingUser?.email || '',
-      phone: profile.phone || existingUser?.phone || '',
+      email: profile.email || identity.email || existingUser?.email || '',
+      phone: profile.phone !== undefined ? profile.phone : (existingUser?.phone || ''),
+      country: profile.country !== undefined ? profile.country : (existingUser?.country || 'العراق (Iraq)'),
+      city: profile.city !== undefined ? profile.city : (existingUser?.city || ''),
+      address: profile.address !== undefined ? profile.address : (existingUser?.address || ''),
+      locale: profile.locale || existingUser?.locale || 'ar',
+      avatar_path: profile.avatar_path !== undefined ? profile.avatar_path : (existingUser?.avatar_path || null),
+      cover_path: profile.cover_path !== undefined ? profile.cover_path : (existingUser?.cover_path || null),
       status: existingUser?.status || 'ACTIVE',
       roles: existingUser?.roles || ['superadmin', 'support'],
-      created_at: existingUser?.created_at || nowIso()
+      created_at: existingUser?.created_at || nowIso(),
+      updated_at: profile.updated_at || existingUser?.updated_at || nowIso()
     };
 
     let sessStore = localSession?.store || stateSnapshot?.store || null;
@@ -434,6 +461,10 @@
         description: curStore?.description ?? (sessStore.description || ''),
         location_label: curStore?.location_label ?? (sessStore.location_label || 'بغداد، العراق'),
         headline: curStore?.headline ?? (sessStore.headline || 'متجر مستقل على منصة BEMO · دفع عند الاستلام'),
+        legal_name: curStore?.legal_name ?? (sessStore.legal_name || ''),
+        phone: curStore?.phone ?? (sessStore.phone || ''),
+        address: curStore?.address ?? (sessStore.address || ''),
+        identity_path: curStore?.identity_path ?? (sessStore.identity_path || null),
         logo_path: curStore?.logo_path ?? (sessStore.logo_path || null),
         cover_path: curStore?.cover_path ?? (sessStore.cover_path || null),
         status: curStore?.status || sessStore.status || 'ACTIVE',
@@ -454,12 +485,24 @@
         delete db.users[prevOwnerId];
       }
 
-      // Sync back corrected UUID if session had non-UUID or missing store fields
-      if (localSession && (!localSession.store || localSession.store.id !== storeId)) {
+      // Sync back corrected UUID & images if session had missing fields
+      if (localSession && (!localSession.store || localSession.store.id !== storeId || localSession.store.logo_path !== store.logo_path || localSession.store.cover_path !== store.cover_path)) {
         try {
           const parsed = readJson(SESSION_KEY, null);
           if (parsed && parsed.identity?.id === actorId) {
-            parsed.store = { ...(parsed.store || {}), id: store.id, slug: store.slug, title: store.title, description: store.description, status: store.status };
+            parsed.store = {
+              ...(parsed.store || {}),
+              id: store.id,
+              slug: store.slug,
+              title: store.title,
+              description: store.description,
+              legal_name: store.legal_name,
+              phone: store.phone,
+              address: store.address,
+              logo_path: store.logo_path,
+              cover_path: store.cover_path,
+              status: store.status
+            };
             writeJson(SESSION_KEY, parsed);
           }
         } catch (_) {}
@@ -476,13 +519,19 @@
           bank: { bank_name: '', beneficiary: '', account_number: '', iban: '', card_last4: '', notes: '' }
         };
       }
+      migrateAccountWalletToStore(db, actorId, storeId);
       if (!db.balances[storeId]) {
-        db.balances[storeId] = { IQD: { available_minor: 0, reserved_minor: 0, currency: 'IQD' } };
+        db.balances[storeId] = { [db.store_settings[storeId].currency || 'IQD']: { available_minor: 0, reserved_minor: 0, currency: db.store_settings[storeId].currency || 'IQD' } };
       }
       if (!db.delivery_configs[storeId]) {
         db.delivery_configs[storeId] = { store_id: storeId, version: 0, currency: db.store_settings[storeId].currency, rules: [] };
       }
       seedStoreOrdersIfNeeded(db, store, actorId);
+    } else {
+      ensureStoreCurrencyBalance(db, 'acct:' + actorId, 'IQD');
+      if (!db.finance_accounts['acct:' + actorId]) {
+        db.finance_accounts['acct:' + actorId] = { store_id: 'acct:' + actorId, frozen: false, version: 1, bank: {} };
+      }
     }
 
     return { actor: db.users[actorId], store };
@@ -630,9 +679,78 @@
         parsed.store.title = store.title;
         parsed.store.description = store.description;
         parsed.store.slug = store.slug;
+        parsed.store.logo_path = store.logo_path ?? parsed.store.logo_path ?? null;
+        parsed.store.cover_path = store.cover_path ?? parsed.store.cover_path ?? null;
         writeJson(SESSION_KEY, parsed);
       }
     } catch (_) {}
+  }
+
+  function resolveWalletEntity(db, ctx) {
+    if (ctx.store) {
+      const cur = db.store_settings[ctx.store.id]?.currency || 'IQD';
+      return {
+        id: ctx.store.id,
+        slug: ctx.store.slug,
+        title: ctx.store.title,
+        defaultCurrency: cur,
+        isStore: true
+      };
+    }
+    return {
+      id: 'acct:' + ctx.actor.id,
+      slug: ctx.actor.username || ('user_' + ctx.actor.id.slice(0, 6)),
+      title: ctx.actor.display_name || ctx.actor.username || 'حساب شخصي',
+      defaultCurrency: 'IQD',
+      isStore: false
+    };
+  }
+
+  function resolveAdminWalletTarget(db, rawSid) {
+    const sid = String(rawSid || '').trim();
+    if (!sid) return null;
+    if (db.stores[sid]) return sid;
+    const clean = sid.replace(/^@/, '').toLowerCase();
+    const byStoreSlug = Object.values(db.stores).find(s => s.slug?.toLowerCase() === clean || s.id === sid);
+    if (byStoreSlug) return byStoreSlug.id;
+    if (sid.startsWith('acct:')) {
+      const uid = sid.slice(5);
+      if (db.users[uid]) return sid;
+    }
+    const byUser = Object.values(db.users).find(u => u.id === sid || u.username?.toLowerCase() === clean);
+    if (byUser) {
+      const ownedStore = Object.values(db.stores).find(s => s.owner_user_id === byUser.id);
+      return ownedStore ? ownedStore.id : ('acct:' + byUser.id);
+    }
+    return null;
+  }
+
+  function listAdminWalletTargets(db) {
+    const stores = Object.values(db.stores || {});
+    const storeOwners = new Set(stores.map(s => s.owner_user_id));
+    const list = stores.map(s => ({
+      id: s.id,
+      slug: s.slug,
+      title: s.title,
+      kind: 'store',
+      status: s.status || 'ACTIVE',
+      frozen: Boolean(db.finance_accounts[s.id]?.frozen),
+      currency: db.store_settings[s.id]?.currency || 'IQD'
+    }));
+    for (const u of Object.values(db.users || {})) {
+      if (!u || !u.id || storeOwners.has(u.id)) continue;
+      const wid = 'acct:' + u.id;
+      list.push({
+        id: wid,
+        slug: u.username || ('user_' + u.id.slice(0, 6)),
+        title: `${u.display_name || u.username} (حساب شخصي)`,
+        kind: 'account',
+        status: u.status || 'ACTIVE',
+        frozen: Boolean(db.finance_accounts[wid]?.frozen),
+        currency: 'IQD'
+      });
+    }
+    return list;
   }
 
   async function request(name, args = {}, localSession = null, stateSnapshot = null) {
@@ -642,7 +760,7 @@
       const actor = ctx.actor;
       const store = ctx.store;
 
-      // 1. Access & Workspace
+      // 1. Access, Account & Store Registration
       if (name === 'bemo_workspace_access') {
         saveDb(db);
         return ok({
@@ -650,6 +768,115 @@
           support: true,
           admin: true
         });
+      }
+
+      if (name === 'bemo_save_account_profile') {
+        const nextUsername = String(args.username || actor.username || '').trim().toLowerCase().replace(/^@/, '');
+        const nextName = String(args.display_name || '').trim();
+        const nextEmail = String(args.email !== undefined ? args.email : (actor.email || '')).trim().toLowerCase();
+        const nextPhone = String(args.phone !== undefined ? args.phone : (actor.phone || '')).trim();
+        const nextCountry = String(args.country !== undefined ? args.country : (actor.country || 'العراق (Iraq)')).trim();
+        const nextCity = String(args.city !== undefined ? args.city : (actor.city || '')).trim();
+        const nextAddress = String(args.address !== undefined ? args.address : (actor.address || '')).trim();
+        const nextLocale = ['ar', 'en'].includes(args.locale) ? args.locale : (actor.locale || 'ar');
+
+        if (!nextName || nextName.length > 80) return fail('PROFILE_INVALID');
+        if (nextUsername && !/^[a-z0-9_.-]{3,32}$/.test(nextUsername)) return fail('PROFILE_INVALID');
+        if (nextUsername && Object.values(db.users).some(u => u && u.id !== actor.id && u.username?.toLowerCase() === nextUsername)) {
+          return fail('SLUG_TAKEN');
+        }
+        if (nextEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) return fail('PROFILE_INVALID');
+        if (nextEmail && Object.values(db.users).some(u => u && u.id !== actor.id && u.email?.toLowerCase() === nextEmail)) {
+          return fail('EMAIL_CONFLICT');
+        }
+
+        actor.username = nextUsername || actor.username;
+        actor.display_name = nextName;
+        if (nextEmail) actor.email = nextEmail;
+        actor.phone = nextPhone;
+        actor.country = nextCountry;
+        actor.city = nextCity;
+        actor.address = nextAddress;
+        actor.locale = nextLocale;
+        if (args.avatar_path !== undefined) actor.avatar_path = args.avatar_path;
+        if (args.cover_path !== undefined) actor.cover_path = args.cover_path;
+        actor.updated_at = nowIso();
+        db.users[actor.id] = actor;
+
+        if (nextAddress && nextPhone) {
+          const list = Array.isArray(db.addresses[actor.id]) ? db.addresses[actor.id] : (db.addresses[actor.id] = []);
+          const existingIdx = list.findIndex(a => a.is_primary);
+          const addrObj = {
+            id: existingIdx >= 0 ? list[existingIdx].id : stableUuid('primary-addr:' + actor.id),
+            label: nextLocale === 'ar' ? 'العنوان الأساسي المثبت' : 'Primary Saved Address',
+            is_primary: true,
+            version: existingIdx >= 0 ? (list[existingIdx].version || 1) + 1 : 1,
+            delivery: {
+              recipient: nextName,
+              phone: nextPhone,
+              country: nextCountry,
+              region: nextCity,
+              city: nextCity,
+              address: nextAddress,
+              note: ''
+            }
+          };
+          if (existingIdx >= 0) list[existingIdx] = addrObj;
+          else list.unshift(addrObj);
+        }
+
+        saveDb(db);
+        return ok({ user: { ...actor }, addresses: db.addresses[actor.id] || [] });
+      }
+
+      if (name === 'bemo_register_local_store') {
+        const title = String(args.title || '').trim();
+        const slug = String(args.slug || '').trim().toLowerCase().replace(/^@/, '');
+        const description = String(args.description || '').trim();
+        if (title.length < 2 || title.length > 80 || !SLUG_RE.test(slug)) return fail('STORE_INVALID');
+        if (Object.values(db.stores).some(s => s.owner_user_id !== actor.id && s.slug?.toLowerCase() === slug)) {
+          return fail('SLUG_TAKEN');
+        }
+        if (Object.values(db.stores).some(s => s.owner_user_id !== actor.id && s.title?.toLowerCase() === title.toLowerCase())) {
+          return fail('TITLE_TAKEN');
+        }
+        const storeId = Object.values(db.stores).find(s => s.owner_user_id === actor.id)?.id || stableUuid('store:' + slug);
+        const cur = db.stores[storeId] || {};
+        const reg = args.registration || {};
+        const newStore = {
+          id: storeId,
+          owner_user_id: actor.id,
+          slug,
+          title,
+          description,
+          location_label: cur.location_label || reg.address || actor.city || 'بغداد، العراق',
+          headline: cur.headline || 'متجر مستقل على منصة BEMO · دفع عند الاستلام',
+          legal_name: reg.legal_name || cur.legal_name || '',
+          phone: reg.phone || cur.phone || actor.phone || '',
+          address: reg.address || cur.address || actor.address || '',
+          identity_path: reg.identity_path || cur.identity_path || null,
+          logo_path: reg.logo_path !== undefined ? reg.logo_path : (cur.logo_path || null),
+          cover_path: reg.cover_path !== undefined ? reg.cover_path : (cur.cover_path || null),
+          status: 'ACTIVE',
+          verified: Boolean(cur.verified),
+          profile_version: (cur.profile_version || 0) + 1,
+          created_at: cur.created_at || nowIso(),
+          updated_at: nowIso()
+        };
+        db.stores[storeId] = newStore;
+        if (!db.store_settings[storeId]) {
+          db.store_settings[storeId] = { currency: 'IQD', delivery_fee_minor: 5000000, version: 1, updated_at: nowIso() };
+        }
+        if (!db.finance_accounts[storeId]) {
+          db.finance_accounts[storeId] = { store_id: storeId, frozen: false, version: 1, bank: {} };
+        }
+        migrateAccountWalletToStore(db, actor.id, storeId);
+        ensureStoreCurrencyBalance(db, storeId, db.store_settings[storeId].currency || 'IQD');
+        if (!db.delivery_configs[storeId]) {
+          db.delivery_configs[storeId] = { store_id: storeId, version: 0, currency: db.store_settings[storeId].currency, rules: [] };
+        }
+        saveDb(db);
+        return ok({ store: { ...newStore } });
       }
 
       // 2. Store Profile & Delivery Regions
@@ -1172,19 +1399,21 @@
 
       // 5. Balance, Commission & Top-ups
       if (name === 'bemo_balance_workspace') {
-        const sid = store?.id;
-        const balMap = sid ? (db.balances[sid] || {}) : {};
+        const wallet = resolveWalletEntity(db, ctx);
+        ensureStoreCurrencyBalance(db, wallet.id, wallet.defaultCurrency);
+        const balMap = db.balances[wallet.id] || {};
         const balances = Object.values(balMap).filter(b => b && b.currency);
-        const acct = sid ? (db.finance_accounts[sid] || { frozen: false }) : { frozen: false };
-        const txns = sid
-          ? db.ledger.filter(t => t.store_id === sid).slice(0, 100)
-          : [];
+        const acct = db.finance_accounts[wallet.id] || { frozen: false };
+        const txns = db.ledger.filter(t => t.store_id === wallet.id).slice(0, 100);
         saveDb(db);
         return ok({
           version: db.commission.version || 1,
           basis_points: db.commission.basis_points ?? 500,
           enabled: db.commission.enabled !== false,
           frozen: Boolean(acct.frozen),
+          wallet_id: wallet.id,
+          wallet_scope: wallet.isStore ? 'store' : 'account',
+          slug: wallet.slug,
           balances,
           rules: db.commission_rules,
           transactions: txns,
@@ -1193,14 +1422,16 @@
       }
 
       if (name === 'bemo_finance_admin_workspace') {
-        const allStores = Object.values(db.stores).map(s => ({ id: s.id, title: s.title, slug: s.slug }));
-        const targetId = args.target_store && db.stores[args.target_store] ? args.target_store : (store?.id || allStores[0]?.id || null);
+        const allTargets = listAdminWalletTargets(db);
+        const reqTarget = resolveAdminWalletTarget(db, args.target_store);
+        const targetId = reqTarget || store?.id || allTargets[0]?.id || null;
         const acct = targetId ? (db.finance_accounts[targetId] || { store_id: targetId, frozen: false, version: 1, bank: {} }) : { frozen: false, version: 1, bank: {} };
+        if (targetId) ensureStoreCurrencyBalance(db, targetId, db.store_settings[targetId]?.currency || 'IQD');
         const balances = targetId ? Object.values(db.balances[targetId] || {}) : [];
         const history = targetId ? db.ledger.filter(t => t.store_id === targetId).slice(0, 50) : [];
         saveDb(db);
         return ok({
-          stores: allStores,
+          stores: allTargets,
           account: { ...acct, bank: { ...(acct.bank || {}) } },
           balances,
           history
@@ -1252,16 +1483,11 @@
           return ok({ enabled: db.commission.enabled });
         }
 
-        let sid = args.store_id;
+        let sid = resolveAdminWalletTarget(db, args.store_id);
         if (!sid) {
-          const store = requireStore(db, ctx);
-          sid = store?.id;
+          sid = resolveWalletEntity(db, ctx).id;
         }
-        if (sid && !db.stores[sid]) {
-          const found = Object.values(db.stores).find(s => s.slug === sid || s.id === sid);
-          if (found) sid = found.id;
-        }
-        if (!sid || !db.stores[sid]) return fail('STORE_UNAVAILABLE');
+        if (!sid || (!db.stores[sid] && !(sid.startsWith('acct:') && db.users[sid.slice(5)]))) return fail('STORE_UNAVAILABLE');
         const acct = db.finance_accounts[sid] || (db.finance_accounts[sid] = { store_id: sid, frozen: false, version: 1, bank: {} });
 
         if (action === 'CREDIT' || action === 'ADJUST_DOWN') {
@@ -1338,16 +1564,17 @@
         const op = args.operation;
         const input = args.input || {};
         if (op === 'MINE') {
-          const s = requireStore(db, ctx);
+          const wallet = resolveWalletEntity(db, ctx);
           saveDb(db);
           return ok({
-            slug: s.slug,
+            slug: wallet.slug,
+            wallet_scope: wallet.isStore ? 'store' : 'account',
             banks: (db.platform_banks || PLATFORM_BANKS).filter(b => b.active !== false),
-            rows: db.topups.filter(r => r.store_id === s.id).sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+            rows: db.topups.filter(r => r.store_id === wallet.id).sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
           });
         }
         if (op === 'SUBMIT') {
-          const s = requireStore(db, ctx);
+          const wallet = resolveWalletEntity(db, ctx);
           const amount_minor = Number(input.amount_minor);
           const currency = String(input.currency || 'IQD').toUpperCase();
           const reference = String(input.reference || '').trim();
@@ -1357,8 +1584,8 @@
           }
           const reqRow = {
             id: uuid(),
-            store_id: s.id,
-            slug: s.slug,
+            store_id: wallet.id,
+            slug: wallet.slug,
             amount_minor,
             currency,
             bank_id: input.bank_id || (db.platform_banks && db.platform_banks[0] ? db.platform_banks[0].id : PLATFORM_BANKS[0].id),
@@ -1379,10 +1606,11 @@
           return ok({
             rows: db.topups.filter(r => r.status === 'PENDING').sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).map(r => {
               const st = db.stores[r.store_id];
+              const usr = r.store_id?.startsWith('acct:') ? db.users[r.store_id.slice(5)] : null;
               return {
                 ...r,
-                store_slug: st ? st.slug : (r.slug || ''),
-                store_title: st ? st.title : (r.store_title || '')
+                store_slug: st ? st.slug : (usr ? usr.username : (r.slug || '')),
+                store_title: st ? st.title : (usr ? `${usr.display_name || usr.username} (حساب شخصي)` : (r.store_title || ''))
               };
             })
           });
@@ -1413,14 +1641,17 @@
             });
           }
           const targetStore = db.stores[tRow.store_id];
-          if (targetStore) {
+          const targetUser = tRow.store_id?.startsWith('acct:') ? db.users[tRow.store_id.slice(5)] : null;
+          const notifyUserId = targetStore ? targetStore.owner_user_id : targetUser?.id;
+          const notifyLabel = targetStore ? `@${targetStore.slug}` : `@${targetUser?.username || tRow.slug || 'account'}`;
+          if (notifyUserId) {
             db.notifications.unshift({
               id: uuid(),
-              user_id: targetStore.owner_user_id,
+              user_id: notifyUserId,
               suborder_id: null,
               kind: 'ADMIN_MESSAGE',
               body: approved
-                ? `تمت الموافقة على شحن رصيد متجرك @${targetStore.slug} وإضافة المبلغ (${tRow.reference}).`
+                ? `تمت الموافقة على شحن رصيد حسابك ${notifyLabel} وإضافة المبلغ (${tRow.reference}).`
                 : `تم رفض طلب شحن الرصيد (${tRow.reference}): ${reason}`,
               created_at: nowIso(),
               read_at: null
@@ -2340,7 +2571,7 @@
 
   function computeSiteStats(db) {
     let localAccounts = {};
-    try { localAccounts = JSON.parse(localStorage.getItem('bemo-local-accounts') || '{}'); } catch (_) {}
+    try { localAccounts = JSON.parse(localStorage.getItem('bemo-local-users-v1') || '{}'); } catch (_) {}
     const usersCount = Math.max(Object.keys(db.users || {}).length, Object.keys(localAccounts || {}).length, 1);
     const stores = Object.values(db.stores || {});
     const activeStoresCount = stores.filter(s => (s.status || 'ACTIVE') === 'ACTIVE').length;
@@ -2373,14 +2604,7 @@
       cod_by_currency: codByCurrency,
       commission_by_currency: commByCurrency,
       pending_topups: pendingTopups,
-      stores: stores.map(s => ({
-        id: s.id,
-        slug: s.slug,
-        title: s.title,
-        status: s.status || 'ACTIVE',
-        frozen: Boolean(db.finance_accounts[s.id]?.frozen),
-        currency: db.store_settings[s.id]?.currency || 'IQD'
-      }))
+      stores: listAdminWalletTargets(db)
     };
   }
 
@@ -2389,15 +2613,24 @@
   }
 
   function getAllStores() {
+    return listAdminWalletTargets(loadDb());
+  }
+
+  function getAccountWalletSummary(localSession = null, stateSnapshot = null) {
     const db = loadDb();
-    return Object.values(db.stores || {}).map(s => ({
-      id: s.id,
-      slug: s.slug,
-      title: s.title,
-      status: s.status || 'ACTIVE',
-      frozen: Boolean(db.finance_accounts[s.id]?.frozen),
-      currency: db.store_settings[s.id]?.currency || 'IQD'
-    }));
+    const ctx = syncActorAndStore(db, localSession, stateSnapshot);
+    const wallet = resolveWalletEntity(db, ctx);
+    ensureStoreCurrencyBalance(db, wallet.id, wallet.defaultCurrency);
+    const balances = Object.values(db.balances[wallet.id] || {}).filter(b => b && b.currency);
+    const acct = db.finance_accounts[wallet.id] || { frozen: false };
+    saveDb(db);
+    return {
+      wallet_id: wallet.id,
+      wallet_scope: wallet.isStore ? 'store' : 'account',
+      slug: wallet.slug,
+      frozen: Boolean(acct.frozen),
+      balances
+    };
   }
 
   window.BemoLocalWorkspace = Object.freeze({
@@ -2413,6 +2646,7 @@
     getPublicStoreReviews,
     getPublicPlatformBanks,
     getSiteStats,
-    getAllStores
+    getAllStores,
+    getAccountWalletSummary
   });
 })();

@@ -269,6 +269,59 @@
       return sessionData;
     });
   }
+  function readLocalUsers() {
+    try { return JSON.parse(localStorage.getItem('bemo-local-users-v1') || '{}'); } catch (_) { return {}; }
+  }
+  function writeLocalUsers(users) {
+    try { localStorage.setItem('bemo-local-users-v1', JSON.stringify(users)); } catch (_) {}
+  }
+  function syncProfileDefaults(rec) {
+    try {
+      localStorage.setItem('bemo-profile-defaults', JSON.stringify({
+        recipient: rec.display_name || rec.displayName || rec.username || '',
+        phone: rec.phone || '',
+        city: rec.city || '',
+        country: rec.country || 'العراق (Iraq)',
+        address: rec.address || ''
+      }));
+    } catch (_) {}
+  }
+  function findLocalUser(users, { id, username, email } = {}) {
+    if (username && users[username]) return [username, users[username]];
+    for (const [k, u] of Object.entries(users)) {
+      if (!u) continue;
+      if ((id && u.id === id) || (username && u.username === username) || (email && u.email && u.email.toLowerCase() === email.toLowerCase())) {
+        return [k, u];
+      }
+    }
+    return [null, null];
+  }
+  function buildSessionFromRecord(rec) {
+    return {
+      phase: 'ready',
+      busy: false,
+      error: null,
+      provider: 'ready',
+      identity: { id: rec.id, email: rec.email, username: rec.username, sessionId: 'sess_' + Date.now().toString(36) },
+      profile: {
+        id: rec.id,
+        email: rec.email || '',
+        username: rec.username,
+        display_name: rec.displayName || rec.username,
+        phone: rec.phone || '',
+        country: rec.country || 'العراق (Iraq)',
+        city: rec.city || '',
+        address: rec.address || '',
+        avatar_path: rec.avatar_path || null,
+        cover_path: rec.cover_path || null,
+        locale: rec.locale || 'ar',
+        status: 'ACTIVE',
+        created_at: rec.createdAt || new Date().toISOString(),
+        updated_at: rec.updatedAt || new Date().toISOString()
+      },
+      store: rec.store || null
+    };
+  }
   function signInWithGmail({ email, name, phone } = {}) {
     return singleAction(async () => {
       let cleanEmail = (email || '').trim().toLowerCase();
@@ -277,45 +330,59 @@
       } else if (!cleanEmail.includes('@')) {
         cleanEmail = cleanEmail + '@gmail.com';
       }
-      let cleanName = (name || '').trim();
+      const users = readLocalUsers();
+      let [existingKey, rec] = findLocalUser(users, { email: cleanEmail });
       const localPart = cleanEmail.split('@')[0];
-      const defaultHandle = localPart.replace(/[^a-z0-9_.\-]/gi, '').slice(0, 32) || ('user' + Date.now().toString(36).slice(-4));
-      if (!cleanName) {
-        cleanName = localPart.replace(/[._-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-      }
-      const cleanPhone = (phone || '').trim();
-      const userId = 'usr_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      const sessionData = {
-        phase: 'ready',
-        busy: false,
-        error: null,
-        provider: 'ready',
-        identity: { id: userId, email: cleanEmail, username: defaultHandle },
-        profile: {
+      const baseHandle = localPart.replace(/[^a-z0-9_.\-]/gi, '').toLowerCase().slice(0, 32) || ('user_' + simpleHash(cleanEmail).slice(2, 8));
+      let handle = baseHandle;
+      if (!rec) {
+        if (users[handle] && users[handle].email !== cleanEmail) {
+          handle = (baseHandle.slice(0, 24) + '_' + simpleHash(cleanEmail).slice(2, 6));
+        }
+        const cleanName = (name || '').trim() || localPart.replace(/[._-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+        const userId = 'usr_g_' + simpleHash(cleanEmail).slice(2);
+        rec = {
           id: userId,
+          username: handle,
+          displayName: cleanName,
           email: cleanEmail,
-          username: defaultHandle,
-          display_name: cleanName,
-          phone: cleanPhone,
+          phone: (phone || '').trim(),
+          country: 'العراق (Iraq)',
+          city: '',
+          address: '',
           locale: 'ar',
-          status: 'ACTIVE',
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
-        },
-        store: null
-      };
+          avatar_path: null,
+          cover_path: null,
+          store: null,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        };
+        users[handle] = rec;
+        writeLocalUsers(users);
+      } else {
+        if (name && !rec.displayName) rec.displayName = name.trim();
+        if (phone && !rec.phone) rec.phone = phone.trim();
+        users[existingKey] = rec;
+        writeLocalUsers(users);
+      }
+
+      const susp = checkSuspensionState(rec.id) || checkSuspensionState(rec.username);
+      if (susp) {
+        return publish(Object.assign({}, cleared, {
+          phase: 'blocked', busy: false, provider: 'ready',
+          error: { code: 'ACCOUNT_UNAVAILABLE', reason: susp.reason, until: susp.until, rule: susp.rule, retryable: false }
+        }));
+      }
+
+      const sessionData = buildSessionFromRecord(rec);
       try {
         localStorage.setItem('bemo-auth-session', JSON.stringify(sessionData));
-        localStorage.setItem('bemo-profile-defaults', JSON.stringify({
-          recipient: cleanName,
-          phone: cleanPhone || '+964 770 123 4567',
-          city: 'بغداد',
-          country: 'العراق (Iraq)',
-          address: 'العنوان الافتراضي'
-        }));
+        if (rec.store) localStorage.setItem('bemo-local-store', JSON.stringify(rec.store));
+        else localStorage.removeItem('bemo-local-store');
       } catch (_) {}
-      actorId = userId;
-      seenId = userId;
+      syncProfileDefaults(rec);
+      actorId = rec.id;
+      seenId = rec.id;
       publish(sessionData);
       window.dispatchEvent(new CustomEvent('bemo:auth-changed', { detail: sessionData }));
       return sessionData;
@@ -353,24 +420,52 @@
       if (!/^[a-z0-9_.-]{3,32}$/.test(cleanUser) || cleanPass.length < 6) {
         return publish(Object.assign({}, cleared, { phase: 'guest', busy: false, error: failure('PROFILE_INVALID') }));
       }
-      let users = {};
-      try { users = JSON.parse(localStorage.getItem('bemo-local-users-v1') || '{}'); } catch (_) {}
+      const users = readLocalUsers();
       const passHash = simpleHash(cleanUser + ':' + cleanPass);
-      const existing = users[cleanUser];
-      if (existing && existing.passHash !== passHash) {
+      let [existingKey, existing] = findLocalUser(users, { username: cleanUser });
+      if (existing && existing.passHash && existing.passHash !== passHash) {
         return publish(Object.assign({}, cleared, { phase: 'guest', busy: false, error: failure('AUTH_EXPIRED') }));
       }
+      // Also verify hash salted with initial username if user later renamed their handle
+      if (existing && !existing.passHash) {
+        existing.passHash = simpleHash((existing.initialUsername || cleanUser) + ':' + cleanPass);
+      } else if (existing && existing.initialUsername && existing.initialUsername !== cleanUser) {
+        const altHash = simpleHash(existing.initialUsername + ':' + cleanPass);
+        if (existing.passHash !== passHash && existing.passHash !== altHash) {
+          return publish(Object.assign({}, cleared, { phase: 'guest', busy: false, error: failure('AUTH_EXPIRED') }));
+        }
+      }
+
       const userId = existing?.id || ('usr_' + simpleHash(cleanUser).slice(2));
       const cleanName = (displayName || existing?.displayName || cleanUser).trim();
       const cleanPhone = (phone || existing?.phone || '').trim();
       const email = existing?.email || (cleanUser + '@users.bemo.local');
 
       if (!existing) {
-        users[cleanUser] = { id: userId, username: cleanUser, passHash, displayName: cleanName, phone: cleanPhone, email, createdAt: new Date().toISOString() };
-        try { localStorage.setItem('bemo-local-users-v1', JSON.stringify(users)); } catch (_) {}
+        existing = {
+          id: userId,
+          username: cleanUser,
+          initialUsername: cleanUser,
+          passHash,
+          displayName: cleanName,
+          phone: cleanPhone,
+          email,
+          country: 'العراق (Iraq)',
+          city: '',
+          address: '',
+          locale: 'ar',
+          avatar_path: null,
+          cover_path: null,
+          store: null,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        };
+        users[cleanUser] = existing;
+        writeLocalUsers(users);
       } else if (cleanPhone && cleanPhone !== existing.phone) {
         existing.phone = cleanPhone;
-        try { localStorage.setItem('bemo-local-users-v1', JSON.stringify(users)); } catch (_) {}
+        users[existingKey] = existing;
+        writeLocalUsers(users);
       }
 
       const susp = checkSuspensionState(userId) || checkSuspensionState(cleanUser);
@@ -381,23 +476,13 @@
         }));
       }
 
-      const sessionData = {
-        phase: 'ready', busy: false, error: null, provider: 'ready',
-        identity: { id: userId, email, username: cleanUser, sessionId: 'sess_' + Date.now().toString(36) },
-        profile: {
-          id: userId, email, username: cleanUser, display_name: cleanName, phone: cleanPhone,
-          locale: 'ar', status: 'ACTIVE', created_at: existing?.createdAt || new Date().toISOString(),
-          updated_at: new Date().toISOString()
-        },
-        store: null
-      };
+      const sessionData = buildSessionFromRecord(existing);
       try {
         localStorage.setItem('bemo-auth-session', JSON.stringify(sessionData));
-        if (cleanPhone) {
-          const cur = JSON.parse(localStorage.getItem('bemo-profile-defaults') || '{}');
-          localStorage.setItem('bemo-profile-defaults', JSON.stringify({ ...cur, recipient: cleanName, phone: cleanPhone }));
-        }
+        if (existing.store) localStorage.setItem('bemo-local-store', JSON.stringify(existing.store));
+        else localStorage.removeItem('bemo-local-store');
       } catch (_) {}
+      syncProfileDefaults(existing);
       actorId = userId; seenId = userId;
       publish(sessionData);
       window.dispatchEvent(new CustomEvent('bemo:auth-changed', { detail: sessionData }));
@@ -523,17 +608,88 @@
         if (stale(ticket)) return superseded();
         if (!who) return stopWith(failure('AUTH_REQUIRED'), ticket);
         if (who.isLocal && who.session) {
+          let avatarPath = input.avatar_path !== undefined ? input.avatar_path : (who.session.profile?.avatar_path ?? null);
+          let coverPath = input.cover_path !== undefined ? input.cover_path : (who.session.profile?.cover_path ?? null);
+          if (input.avatarFile && window.BemoLocalWorkspace?.uploadStoreImage) {
+            avatarPath = await window.BemoLocalWorkspace.uploadStoreImage(input.avatarFile, who.session);
+          }
+          if (input.coverFile && window.BemoLocalWorkspace?.uploadStoreImage) {
+            coverPath = await window.BemoLocalWorkspace.uploadStoreImage(input.coverFile, who.session);
+          }
+          const cleanUser = input.username !== undefined
+            ? String(input.username).trim().toLowerCase().replace(/^@/, '')
+            : (who.session.profile?.username || '');
+          const cleanEmail = input.email !== undefined
+            ? String(input.email).trim().toLowerCase()
+            : (who.session.profile?.email || who.session.identity?.email || '');
+
+          if (window.BemoLocalWorkspace) {
+            const dbRes = await window.BemoLocalWorkspace.request('bemo_save_account_profile', {
+              username: cleanUser,
+              display_name: name,
+              email: cleanEmail,
+              phone: input.phone !== undefined ? String(input.phone).trim() : (who.session.profile?.phone || ''),
+              country: input.country !== undefined ? String(input.country).trim() : (who.session.profile?.country || 'العراق (Iraq)'),
+              city: input.city !== undefined ? String(input.city).trim() : (who.session.profile?.city || ''),
+              address: input.address !== undefined ? String(input.address).trim() : (who.session.profile?.address || ''),
+              locale: input.locale,
+              avatar_path: avatarPath,
+              cover_path: coverPath
+            }, who.session, snapshot());
+            if (dbRes?.error) {
+              return publish({ phase: initialPhase, busy: false, error: failure(dbRes.error.code || 'PROFILE_INVALID') });
+            }
+          }
+
           const nextProfile = Object.assign({}, who.session.profile, {
             display_name: name,
             locale: input.locale,
-            username: input.username !== undefined ? input.username : who.session.profile?.username,
-            phone: input.phone !== undefined ? input.phone : who.session.profile?.phone,
+            username: cleanUser || who.session.profile?.username,
+            email: cleanEmail || who.session.profile?.email || '',
+            phone: input.phone !== undefined ? String(input.phone).trim() : (who.session.profile?.phone || ''),
+            country: input.country !== undefined ? String(input.country).trim() : (who.session.profile?.country || 'العراق (Iraq)'),
+            city: input.city !== undefined ? String(input.city).trim() : (who.session.profile?.city || ''),
+            address: input.address !== undefined ? String(input.address).trim() : (who.session.profile?.address || ''),
+            avatar_path: avatarPath,
+            cover_path: coverPath,
             updated_at: new Date().toISOString()
+          });
+          const nextIdentity = Object.assign({}, who.session.identity, {
+            username: nextProfile.username,
+            email: nextProfile.email
           });
           const nextSession = Object.assign({}, who.session, {
             phase: 'ready', busy: false, error: null, provider: 'ready',
+            identity: nextIdentity,
             profile: nextProfile
           });
+
+          // Persist to per-user registry (handling username rename safely)
+          const users = readLocalUsers();
+          const prevUsername = who.session.profile?.username || who.session.identity?.username;
+          const [oldKey, oldRec] = findLocalUser(users, { id: who.id, username: prevUsername, email: who.session.profile?.email });
+          const nextRec = Object.assign({}, oldRec || {}, {
+            id: who.id,
+            username: nextProfile.username,
+            initialUsername: oldRec?.initialUsername || prevUsername || nextProfile.username,
+            displayName: nextProfile.display_name,
+            email: nextProfile.email,
+            phone: nextProfile.phone,
+            country: nextProfile.country,
+            city: nextProfile.city,
+            address: nextProfile.address,
+            locale: nextProfile.locale,
+            avatar_path: nextProfile.avatar_path,
+            cover_path: nextProfile.cover_path,
+            store: nextSession.store || oldRec?.store || null,
+            createdAt: oldRec?.createdAt || nextProfile.created_at || new Date().toISOString(),
+            updatedAt: nextProfile.updated_at
+          });
+          if (oldKey && oldKey !== nextProfile.username) delete users[oldKey];
+          users[nextProfile.username || ('id:' + who.id)] = nextRec;
+          writeLocalUsers(users);
+          syncProfileDefaults(nextProfile);
+
           try { localStorage.setItem('bemo-auth-session', JSON.stringify(nextSession)); } catch (_) {}
           return publish(nextSession);
         }
@@ -566,7 +722,37 @@
         if (stale(ticket)) return superseded();
         if (!who) return stopWith(failure('AUTH_REQUIRED'), ticket);
         if (who.isLocal && who.session) {
-          const localStore = {
+          let logo_path = null, cover_path = null, identity_path = null;
+          if (input.registration?.logo && window.BemoLocalWorkspace?.uploadStoreImage) {
+            logo_path = await window.BemoLocalWorkspace.uploadStoreImage(input.registration.logo, who.session);
+          }
+          if (input.registration?.cover && window.BemoLocalWorkspace?.uploadStoreImage) {
+            cover_path = await window.BemoLocalWorkspace.uploadStoreImage(input.registration.cover, who.session);
+          }
+          if (input.registration?.document && window.BemoLocalWorkspace?.transferProof) {
+            identity_path = await window.BemoLocalWorkspace.transferProof(input.registration.document, who.session);
+          }
+          let savedStore = null;
+          if (window.BemoLocalWorkspace) {
+            const dbRes = await window.BemoLocalWorkspace.request('bemo_register_local_store', {
+              title,
+              slug,
+              description,
+              registration: {
+                legal_name: input.registration?.legal_name || '',
+                phone: input.registration?.phone || '',
+                address: input.registration?.address || '',
+                logo_path,
+                cover_path,
+                identity_path
+              }
+            }, who.session, snapshot());
+            if (dbRes?.error) {
+              return publish({ phase: 'ready', busy: false, error: failure(dbRes.error.code || 'STORE_INVALID') });
+            }
+            savedStore = dbRes.data?.store || null;
+          }
+          const localStore = savedStore || {
             id: 'str_' + slug,
             title,
             slug,
@@ -575,10 +761,21 @@
             legal_name: input.registration?.legal_name || '',
             phone: input.registration?.phone || '',
             address: input.registration?.address || '',
+            logo_path,
+            cover_path,
+            identity_path,
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString()
           };
           const nextSession = Object.assign({}, who.session, { store: localStore });
+          const users = readLocalUsers();
+          const uname = who.session.profile?.username || who.session.identity?.username;
+          const [uKey, uRec] = findLocalUser(users, { id: who.id, username: uname, email: who.session.profile?.email });
+          if (uKey && uRec) {
+            uRec.store = localStore;
+            users[uKey] = uRec;
+            writeLocalUsers(users);
+          }
           try {
             localStorage.setItem('bemo-auth-session', JSON.stringify(nextSession));
             localStorage.setItem('bemo-local-store', JSON.stringify(localStore));
@@ -627,6 +824,7 @@
   }
   async function signOut() {
     try { localStorage.removeItem('bemo-auth-session'); } catch (_) {}
+    try { localStorage.removeItem('bemo-local-store'); } catch (_) {}
     try { localStorage.removeItem('bemo-live-cart-v1'); } catch (_) { /* No private drafts survive logout. */ }
     const ticket = start(); actorId = null; seenId = null; signingOut = true;
     clearTimeout(authTimer);
@@ -643,8 +841,8 @@
   }
   const merchantMethods = new Set(['bemo_topups','bemo_merchant_catalog','bemo_save_store_settings','bemo_save_product','bemo_save_variant','bemo_adjust_stock','bemo_prepare_media','bemo_finish_media','bemo_product_status','bemo_merchant_media']);
   for(const method of ['bemo_delete_product','bemo_publish_store_profile','bemo_save_listing','bemo_save_priced_variant','bemo_console','bemo_console_action','bemo_delivery_workspace','bemo_save_delivery_regions','bemo_store_workspace','bemo_save_store_profile','bemo_seller_dashboard','bemo_list_addresses','bemo_save_address','bemo_delete_address']) merchantMethods.add(method);
-  for (const method of ['bemo_admin_platform_banks','bemo_admin_site_stats','bemo_admin_track_order','bemo_admin_features','bemo_list_store_reviews','bemo_submit_store_review','bemo_set_discovery_entry','bemo_support_decision_with_hold','bemo_finance_admin_action','bemo_finance_admin_workspace','bemo_workspace_access','bemo_balance_workspace','bemo_save_commission_rule','bemo_resolve_commission_hold','bemo_quote_cart','bemo_place_order','bemo_list_orders','bemo_get_order','bemo_receipt_finance','bemo_receipt_directory','bemo_order_receipt','bemo_order_action','bemo_support_queue','bemo_support_case','bemo_support_decision','bemo_notifications']) merchantMethods.add(method);
-  const merchantErrors = new Set(['STORE_UNAVAILABLE','SETTINGS_INVALID','SETTINGS_REQUIRED','VERSION_CONFLICT','CURRENCY_LOCKED','PRODUCT_INVALID','PRODUCT_UNAVAILABLE','VARIANT_INVALID','VARIANT_UNAVAILABLE','VARIANT_LIMIT','STOCK_INVALID','INSUFFICIENT_STOCK','IDEMPOTENCY_CONFLICT','MEDIA_INVALID','MEDIA_LIMIT','MEDIA_UNAVAILABLE','MEDIA_UPLOAD_REQUIRED','PRODUCT_IMAGE_REQUIRED','VARIANT_REQUIRED','QUERY_INVALID','BANK_INVALID']);
+  for (const method of ['bemo_save_account_profile','bemo_register_local_store','bemo_admin_platform_banks','bemo_admin_site_stats','bemo_admin_track_order','bemo_admin_features','bemo_list_store_reviews','bemo_submit_store_review','bemo_set_discovery_entry','bemo_support_decision_with_hold','bemo_finance_admin_action','bemo_finance_admin_workspace','bemo_workspace_access','bemo_balance_workspace','bemo_save_commission_rule','bemo_resolve_commission_hold','bemo_quote_cart','bemo_place_order','bemo_list_orders','bemo_get_order','bemo_receipt_finance','bemo_receipt_directory','bemo_order_receipt','bemo_order_action','bemo_support_queue','bemo_support_case','bemo_support_decision','bemo_notifications']) merchantMethods.add(method);
+  const merchantErrors = new Set(['STORE_UNAVAILABLE','SETTINGS_INVALID','SETTINGS_REQUIRED','VERSION_CONFLICT','CURRENCY_LOCKED','PRODUCT_INVALID','PRODUCT_UNAVAILABLE','VARIANT_INVALID','VARIANT_UNAVAILABLE','VARIANT_LIMIT','STOCK_INVALID','INSUFFICIENT_STOCK','IDEMPOTENCY_CONFLICT','MEDIA_INVALID','MEDIA_LIMIT','MEDIA_UNAVAILABLE','MEDIA_UPLOAD_REQUIRED','PRODUCT_IMAGE_REQUIRED','VARIANT_REQUIRED','QUERY_INVALID','BANK_INVALID','SLUG_TAKEN','EMAIL_CONFLICT','PROFILE_INVALID']);
   for(const code of ['BALANCE_INSUFFICIENT','BALANCE_FROZEN','FINANCE_INVALID','RULE_INVALID','ADMIN_REQUIRED','STORE_REQUIRED','SKU_TAKEN','DESTINATION_CHANGED','DESTINATION_REQUIRED','DELIVERY_UNAVAILABLE','DELIVERY_DUPLICATE','DELIVERY_INVALID','STORE_PROFILE_INVALID','TITLE_TAKEN','ADDRESS_INVALID','ADDRESS_LIMIT','ADDRESS_UNAVAILABLE']) merchantErrors.add(code);
   for (const code of ['CART_INVALID','ITEM_UNAVAILABLE','STOCK_INSUFFICIENT','MIXED_CURRENCY','TOTAL_TOO_LARGE','RATE_LIMIT','CHECKOUT_INVALID','REQUEST_CONFLICT','QUOTE_EXPIRED','QUOTE_CHANGED','ORDER_UNAVAILABLE','ACTION_INVALID','TRANSITION_INVALID','REASON_REQUIRED','SUPPORT_REQUIRED','CASE_UNAVAILABLE','CASE_NOT_ASSIGNED','CASE_CONFLICT_OF_INTEREST','CASE_RESOLVED','RESTOCK_INVALID']) merchantErrors.add(code);
   async function merchantRequest(name, args) {

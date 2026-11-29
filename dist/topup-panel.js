@@ -29,7 +29,7 @@ window.BemoTopups = function(w, onUpdated) {
       heading.append(node('h2', text('شحن الرصيد بحوالة بنكية يدوية', 'Manual Bank Transfer Top-Up')));
       panel.append(heading);
 
-      // Store username reference banner
+      const isAccountWallet = mine.wallet_scope === 'account';
       const refBanner = node('div', undefined, 'dialog-note');
       refBanner.style.background = 'var(--bemo-primary-soft)';
       refBanner.style.border = '1px solid var(--bemo-primary)';
@@ -40,8 +40,8 @@ window.BemoTopups = function(w, onUpdated) {
         <strong style="color:var(--bemo-primary);display:block;margin-bottom:4px;">
           ⚠️ ${text('تنبيه هام للتحويل:', 'Important transfer note:')}
         </strong>
-        <span>${text('يجب كتابة معرّف متجرك حصراً في خانة الملاحظات/وصف الحوالة: ', 'You must include your store username in the transfer reference: ')}</span>
-        <code style="background:var(--bemo-surface);padding:3px 8px;border-radius:4px;font-weight:700;color:var(--bemo-text);border:1px solid var(--bemo-border);">@${mine.slug}</code>
+        <span>${isAccountWallet ? text('يجب كتابة معرّف حسابك حصراً في خانة الملاحظات/وصف الحوالة: ', 'Include your account username in the transfer reference: ') : text('يجب كتابة معرّف متجرك حصراً في خانة الملاحظات/وصف الحوالة: ', 'You must include your store username in the transfer reference: ')}</span>
+        <code dir="ltr" style="background:var(--bemo-surface);padding:3px 8px;border-radius:4px;font-weight:700;color:var(--bemo-text);border:1px solid var(--bemo-border);">@${mine.slug}</code>
         <button type="button" id="copySlugBtn" class="btn btn-outline" style="min-height:28px;padding:2px 8px;font-size:11px;margin-inline-start:8px;">
           ${text('نسخ المعرّف', 'Copy')}
         </button>
@@ -197,8 +197,8 @@ window.BemoTopups = function(w, onUpdated) {
 
         const actionForm = node('form', undefined, 'account-form');
         actionForm.style.marginTop = '10px';
-        const reasonInput = input(actionForm, text('سبب القرار أو ملاحظة الاعتماد/الرفض (20 حرف على الأقل)', 'Decision / Rejection Reason (min 20 chars)'), 'reason', true);
-        reasonInput.minLength = 20;
+        const reasonInput = input(actionForm, text('سبب القرار أو ملاحظة الاعتماد/الرفض', 'Decision / Rejection Reason'), 'reason', true);
+        reasonInput.minLength = 3;
         reasonInput.maxLength = 1000;
         reasonInput.placeholder = text('اكتب توضيح التدقيق لمطابقة الحوالة...', 'Provide audit note verifying the transfer...');
 

@@ -31,7 +31,17 @@
     $('languageButton').textContent = lang === 'ar' ? 'English' : 'العربية';
   }
 
+  function resolveMediaSrc(path) {
+    if (!path || typeof path !== 'string') return '';
+    if (/^(data:image\/(png|jpeg|webp);base64,|https?:\/\/)/i.test(path)) return path;
+    return window.BemoLocalWorkspace?.getPublicMedia?.(path) || '';
+  }
+
   function renderDashboard(store, dashData = null) {
+    store = store || api?.getState?.()?.store || (() => {
+      try { return JSON.parse(localStorage.getItem('bemo-local-store') || 'null'); } catch (_) { return null; }
+    })();
+    if (!store) return;
     $('gate').hidden = true;
     $('registrationWizard').hidden = true;
     $('sellerDashboardLayout').hidden = false;
@@ -44,8 +54,40 @@
     $('shopTitle').textContent = storeTitle;
     $('sideStoreTitle').textContent = storeTitle;
     $('sideStoreSlug').textContent = `@${storeSlug}`;
-    $('sideStoreAvatar').textContent = initials;
+    const sideAv = $('sideStoreAvatar');
+    const logoSrc = resolveMediaSrc(store.logo_path);
+    const coverSrc = resolveMediaSrc(store.cover_path);
+    if (sideAv) {
+      if (logoSrc) {
+        sideAv.replaceChildren();
+        const img = document.createElement('img');
+        img.src = logoSrc;
+        img.alt = storeTitle;
+        img.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;';
+        sideAv.style.overflow = 'hidden';
+        sideAv.appendChild(img);
+      } else {
+        sideAv.textContent = initials;
+      }
+    }
+    const welcomeHero = document.querySelector('.seller-welcome');
+    if (welcomeHero) {
+      welcomeHero.style.backgroundImage = coverSrc
+        ? `linear-gradient(125deg, rgba(15,30,54,0.74), rgba(15,30,54,0.84)), url('${coverSrc.replace(/'/g, '%27')}')`
+        : '';
+      welcomeHero.style.backgroundSize = coverSrc ? 'cover' : '';
+      welcomeHero.style.backgroundPosition = coverSrc ? 'center' : '';
+    }
     $('publicStorefrontLink').href = `store.html?store=${storeSlug}&lang=${lang}`;
+
+    try {
+      const localSess = JSON.parse(localStorage.getItem('bemo-auth-session') || 'null');
+      const wallet = window.BemoLocalWorkspace?.getAccountWalletSummary?.(localSess, api?.getState?.());
+      const balRow = wallet?.balances?.[0] || { available_minor: 0, currency: 'IQD' };
+      if ($('kpiStoreBalance') && live?.money) {
+        $('kpiStoreBalance').textContent = live.money(Number(balRow.available_minor || 0), balRow.currency || 'IQD', lang);
+      }
+    } catch (_) {}
 
     const cur = window.BemoRegion ? window.BemoRegion.getRegion().currency : 'IQD';
     const sym = window.BemoRegion ? (lang === 'ar' ? window.BemoRegion.getRegion().symbolAr : window.BemoRegion.getRegion().symbolEn) : 'د.ع';

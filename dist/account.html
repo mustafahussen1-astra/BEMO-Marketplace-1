@@ -23,13 +23,29 @@
   <script src="pwa-installer.js" defer></script>
   <style>
     .profile-hero-card { padding: 0 !important; overflow: hidden; }
-    .profile-hero-banner { height: 128px; background: linear-gradient(125deg, #0F1E36 0%, #1D4ED8 55%, #FF5000 140%); position: relative; }
-    .profile-hero-banner::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 80% 20%, rgba(255,255,255,0.16), transparent 60%); }
+    .profile-hero-banner { height: 156px; background: linear-gradient(125deg, #0F1E36 0%, #1D4ED8 55%, #FF5000 140%); background-size: cover; background-position: center; position: relative; }
+    .profile-hero-banner::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(15,30,54,0.08) 0%, rgba(15,30,54,0.34) 100%); }
     .profile-hero-inner { padding: 0 28px 28px; }
-    .profile-hero-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-top: -46px; flex-wrap: wrap; position: relative; z-index: 2; }
-    .profile-avatar-wrap { position: relative; width: 92px; height: 92px; flex-shrink: 0; }
-    .profile-avatar-wrap .account-avatar { width: 92px; height: 92px; border-radius: 24px; border: 4px solid var(--bemo-surface, #fff); box-shadow: 0 10px 25px rgba(15,30,54,0.2); font-size: 34px; overflow: hidden; display: grid; place-items: center; }
-    .profile-stats-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+    .profile-hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-top: 0; padding-top: 14px; flex-wrap: wrap; position: relative; z-index: 2; }
+    .profile-avatar-wrap { position: relative; width: 92px; height: 92px; flex-shrink: 0; margin-top: -60px; }
+    .profile-avatar-wrap .account-avatar { width: 92px; height: 92px; border-radius: 24px; border: 4px solid var(--bemo-surface, #fff); box-shadow: 0 10px 25px rgba(15,30,54,0.2); font-size: 34px; overflow: hidden; display: grid; place-items: center; background: var(--bemo-surface-alt, #f1f5f9); }
+    .profile-stats-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+    .fixed-info-card { margin-top: 12px; padding: 18px; border-radius: 16px; border: 1px solid var(--bemo-border, #e2e8f0); background: var(--bemo-surface-alt, rgba(248,250,252,0.75)); }
+    .fixed-info-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--bemo-border, #e2e8f0); }
+    .fixed-lock-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: rgba(21,128,61,0.12); color: #15803d; }
+    .fixed-info-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .fixed-info-item { background: var(--bemo-surface, #fff); border: 1px solid var(--bemo-border, #e2e8f0); border-radius: 12px; padding: 11px 14px; }
+    .fixed-info-item.full { grid-column: 1 / -1; }
+    .fixed-info-label { display: block; font-size: 11px; font-weight: 700; color: var(--bemo-muted, #64748b); margin-bottom: 4px; }
+    .fixed-info-value { display: block; font-size: 14px; font-weight: 700; color: var(--bemo-text, #0f172a); word-break: break-word; }
+    .media-edit-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .media-edit-box { background: var(--bemo-surface-alt, #f8fafc); border: 1px dashed var(--bemo-border, #cbd5e1); border-radius: 14px; padding: 12px; display: flex; align-items: center; gap: 12px; }
+    .media-thumb-preview { width: 58px; height: 58px; border-radius: 12px; overflow: hidden; display: grid; place-items: center; background: var(--bemo-surface, #fff); border: 1px solid var(--bemo-border, #e2e8f0); flex-shrink: 0; font-size: 22px; }
+    .media-thumb-preview.wide { width: 92px; height: 54px; }
+    .store-meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 12px 0; }
+    .store-meta-item { background: var(--bemo-surface-alt, #f8fafc); border: 1px solid var(--bemo-border, #e2e8f0); border-radius: 10px; padding: 10px 12px; }
+    .profile-shortcuts-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 10px; }
+    @media (max-width: 640px) { .fixed-info-grid, .media-edit-grid { grid-template-columns: 1fr; } .profile-shortcuts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
     .profile-stat-card { background: var(--bemo-surface-secondary); border: 1px solid var(--bemo-border); border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; }
     .profile-stat-icon { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; font-size: 18px; background: var(--bemo-surface); border: 1px solid var(--bemo-border); }
     .profile-tabs-bar { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0 14px; padding: 5px; background: var(--bemo-surface-secondary); border-radius: 14px; border: 1px solid var(--bemo-border); }
@@ -275,19 +291,17 @@
 
       <!-- Profile Panel (Modern Profile Hero, Completeness Bar, Optional Fields except editable @username) -->
       <section id="profilePanel" class="account-card profile-hero-card" aria-labelledby="profileTitle" hidden>
-        <div class="profile-hero-banner" aria-hidden="true"></div>
+        <div id="profileHeroBanner" class="profile-hero-banner" aria-hidden="true"></div>
         <div class="profile-hero-inner">
           <div class="profile-hero-top">
-            <div style="display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap;">
               <div class="profile-avatar-wrap">
                 <span class="account-avatar" id="accountAvatar" aria-hidden="true">👤</span>
-                <label for="avatarUploadInput" class="avatar-cam-btn" title="تغيير الصورة الشخصية">📷</label>
-                <input id="avatarUploadInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
               </div>
               <div style="padding-bottom:4px;">
                 <h2 tabindex="-1" id="profileTitle" style="font-size:22px;margin:0;color:var(--bemo-text);">حسابك الشخصي</h2>
                 <div class="profile-handle-row">
-                  <span id="heroProfileHandle" class="handle-pill">@username</span>
+                  <bdi id="heroProfileHandle" class="handle-pill" dir="ltr">@username</bdi>
                   <span id="heroStoreBadge" class="store-owner-badge" hidden>🏪 صاحب متجر</span>
                 </div>
                 <p class="identity-line" style="margin:6px 0 0;"><span>البريد / المعرّف:</span> <b id="profileEmail" dir="ltr">user@example.com</b></p>
@@ -315,27 +329,27 @@
             <div class="profile-stat-card">
               <div class="profile-stat-icon">🏪</div>
               <div>
-                <strong id="statStoreLabel" style="display:block;font-size:13px;color:var(--bemo-text);">حساب شخصي</strong>
+                <strong style="display:block;font-size:13px;color:var(--bemo-text);"><bdi id="statStoreLabel">حساب شخصي</bdi></strong>
                 <span style="font-size:11px;color:var(--bemo-muted);">حالة المتجر</span>
+              </div>
+            </div>
+            <div class="profile-stat-card" style="border-color:rgba(255,80,0,0.35);">
+              <div class="profile-stat-icon" style="background:rgba(255,80,0,0.12);color:#FF5000;">💳</div>
+              <div style="min-width:0;flex:1;">
+                <strong id="statBalanceAmount" style="display:block;font-size:15px;color:var(--bemo-text);" dir="ltr">0 د.ع.</strong>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:2px;flex-wrap:wrap;">
+                  <span style="font-size:11px;color:var(--bemo-muted);">رصيد الحساب</span>
+                  <a href="balance.html" style="font-size:11px;font-weight:800;color:#FF5000;text-decoration:none;white-space:nowrap;">شحن الرصيد +</a>
+                </div>
               </div>
             </div>
           </div>
 
-          <!-- Profile Completeness Progress -->
-          <div class="completeness-box">
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;">
-              <span>✨ اكتمال ملفك الشخصي (معلومات اختيارية ما عدا اليوزر)</span>
-              <span id="completenessPct" style="color:#FF5000;">40%</span>
-            </div>
-            <div class="completeness-bar-track"><div id="completenessBar" class="completeness-bar-fill" style="width:40%;"></div></div>
-            <div id="completenessChips" class="completeness-chips"></div>
-          </div>
-
           <!-- Quick Shortcuts -->
           <div class="profile-shortcuts-grid">
-            <a href="orders.html?view=buyer" class="shortcut-tile">
+            <a href="market.html?view=orders" class="shortcut-tile">
               <div style="font-size:20px;margin-bottom:4px;">📦</div>
-              <strong style="font-size:12px;display:block;">الطلبات</strong>
+              <strong style="font-size:12px;display:block;">طلباتي</strong>
             </a>
             <a href="orders.html?view=saved" class="shortcut-tile">
               <div style="font-size:20px;margin-bottom:4px;">❤️</div>
@@ -344,6 +358,10 @@
             <a href="addresses.html" class="shortcut-tile">
               <div style="font-size:20px;margin-bottom:4px;">📍</div>
               <strong style="font-size:12px;display:block;">عناويني</strong>
+            </a>
+            <a href="balance.html" class="shortcut-tile">
+              <div style="font-size:20px;margin-bottom:4px;">💳</div>
+              <strong style="font-size:12px;display:block;">الرصيد والشحن</strong>
             </a>
             <a href="market.html?view=cart" class="shortcut-tile">
               <div style="font-size:20px;margin-bottom:4px;">🛒</div>
@@ -358,50 +376,128 @@
           </div>
 
           <div id="profSectionInfo">
-          <form id="profileForm" class="account-form" style="margin-top:8px;">
-            <div class="field-pair">
-              <div>
-                <label for="profileUsername">اسم المستخدم (@username — مطلوب وقابل للتعديل) *</label>
-                <input id="profileUsername" name="username" dir="ltr" required minlength="3" maxlength="32" pattern="[a-zA-Z0-9_.\-]{3,32}" placeholder="mustafa.iq">
+            <!-- Fixed / Locked Info View -->
+            <div id="profFixedView" class="fixed-info-card">
+              <div class="fixed-info-header">
+                <strong style="font-size:15px;color:var(--bemo-text);">البيانات الشخصية المثبّتة</strong>
+                <span class="fixed-lock-badge">✓ مثبّت ومحفوظ في الحساب</span>
               </div>
-              <div>
-                <label for="profileName">الاسم الظاهر <span class="optional">(اختياري)</span></label>
-                <input id="profileName" name="display_name" autocomplete="name" maxlength="80" placeholder="مثال: مصطفى حسين">
+              <div class="fixed-info-grid">
+                <div class="fixed-info-item">
+                  <span class="fixed-info-label">اسم المستخدم (@username)</span>
+                  <span id="fixedUsername" class="fixed-info-value" dir="ltr">@username</span>
+                </div>
+                <div class="fixed-info-item">
+                  <span class="fixed-info-label">الاسم الظاهر</span>
+                  <span id="fixedName" class="fixed-info-value">—</span>
+                </div>
+                <div class="fixed-info-item">
+                  <span class="fixed-info-label">البريد الإلكتروني</span>
+                  <span id="fixedEmail" class="fixed-info-value" dir="ltr">—</span>
+                </div>
+                <div class="fixed-info-item">
+                  <span class="fixed-info-label">رقم الهاتف</span>
+                  <span id="fixedPhone" class="fixed-info-value" dir="ltr">—</span>
+                </div>
+                <div class="fixed-info-item">
+                  <span class="fixed-info-label">المدينة والدولة</span>
+                  <span id="fixedLocation" class="fixed-info-value">—</span>
+                </div>
+                <div class="fixed-info-item">
+                  <span class="fixed-info-label">لغة الحساب</span>
+                  <span id="fixedLocale" class="fixed-info-value">العربية</span>
+                </div>
+                <div class="fixed-info-item full">
+                  <span class="fixed-info-label">العنوان التفصيلي</span>
+                  <span id="fixedAddress" class="fixed-info-value">—</span>
+                </div>
+              </div>
+              <div style="margin-top:16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <button id="editProfileBtn" class="primary-button" type="button" style="background:#0F1E36;color:#fff;min-width:200px;">✏️ تغيير المعلومات</button>
               </div>
             </div>
 
-            <div class="field-pair">
-              <div>
-                <label for="profilePhone">رقم الهاتف <span class="optional">(اختياري — يُثبّت للطلبات)</span></label>
-                <input id="profilePhone" name="phone" type="tel" dir="ltr" placeholder="+964 770 ...">
+            <!-- Edit Mode View -->
+            <div id="profEditView" hidden style="margin-top:12px;">
+              <div class="media-edit-grid">
+                <div class="media-edit-box">
+                  <div id="avatarEditPreview" class="media-thumb-preview">👤</div>
+                  <div style="min-width:0;flex:1;">
+                    <strong style="display:block;font-size:13px;margin-bottom:6px;">الصورة الشخصية</strong>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                      <label for="avatarUploadInput" class="secondary-button" style="min-height:32px;padding:4px 10px;font-size:12px;cursor:pointer;">اختيار صورة</label>
+                      <button id="removeAvatarBtn" type="button" class="secondary-button" style="min-height:32px;padding:4px 10px;font-size:12px;" hidden>حذف</button>
+                    </div>
+                    <input id="avatarUploadInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+                  </div>
+                </div>
+                <div class="media-edit-box">
+                  <div id="coverEditPreview" class="media-thumb-preview wide">🖼️</div>
+                  <div style="min-width:0;flex:1;">
+                    <strong style="display:block;font-size:13px;margin-bottom:6px;">صورة الغلاف</strong>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                      <label for="coverUploadInput" class="secondary-button" style="min-height:32px;padding:4px 10px;font-size:12px;cursor:pointer;">اختيار غلاف</label>
+                      <button id="removeCoverBtn" type="button" class="secondary-button" style="min-height:32px;padding:4px 10px;font-size:12px;" hidden>حذف</button>
+                    </div>
+                    <input id="coverUploadInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+                  </div>
+                </div>
               </div>
-              <div>
-                <label for="profileLocale">لغة الحساب</label>
-                <select id="profileLocale" name="locale">
-                  <option value="ar">العربية</option>
-                  <option value="en">English</option>
-                </select>
-              </div>
-            </div>
 
-            <div class="field-pair">
-              <div>
-                <label for="profileCity">المدينة / المحافظة <span class="optional">(اختياري)</span></label>
-                <input id="profileCity" name="city" placeholder="بغداد / المنصور">
-              </div>
-              <div>
-                <label for="profileCountry">الدولة <span class="optional">(اختياري)</span></label>
-                <input id="profileCountry" name="country" value="العراق (Iraq)">
-              </div>
-            </div>
+              <form id="profileForm" class="account-form" style="margin-top:8px;">
+                <div class="field-pair">
+                  <div>
+                    <label for="profileUsername">اسم المستخدم (@username) *</label>
+                    <input id="profileUsername" name="username" dir="ltr" required minlength="3" maxlength="32" pattern="[a-zA-Z0-9_.\-]{3,32}" placeholder="mustafa.iq">
+                  </div>
+                  <div>
+                    <label for="profileName">الاسم الظاهر</label>
+                    <input id="profileName" name="display_name" autocomplete="name" maxlength="80" placeholder="مثال: مصطفى حسين">
+                  </div>
+                </div>
 
-            <label for="profileAddress">العنوان التفصيلي <span class="optional">(اختياري — للتوصيل السريع)</span></label>
-            <input id="profileAddress" name="address" placeholder="الشارع، رقم المبنى، أقرب نقطة دالة">
+                <div class="field-pair">
+                  <div>
+                    <label for="profileEmailInput">البريد الإلكتروني</label>
+                    <input id="profileEmailInput" name="email" type="email" dir="ltr" placeholder="name@example.com">
+                  </div>
+                  <div>
+                    <label for="profilePhone">رقم الهاتف</label>
+                    <input id="profilePhone" name="phone" type="tel" dir="ltr" placeholder="+964 770 ...">
+                  </div>
+                </div>
 
-            <div class="form-actions" style="margin-top:16px;">
-              <button class="primary-button" type="submit" style="background:#FF5000;color:#fff;">حفظ تحديثات البروفايل ✓</button>
+                <div class="field-pair">
+                  <div>
+                    <label for="profileCity">المدينة / المحافظة</label>
+                    <input id="profileCity" name="city" placeholder="بغداد / المنصور">
+                  </div>
+                  <div>
+                    <label for="profileCountry">الدولة</label>
+                    <input id="profileCountry" name="country" value="العراق (Iraq)">
+                  </div>
+                </div>
+
+                <div class="field-pair">
+                  <div>
+                    <label for="profileAddress">العنوان التفصيلي</label>
+                    <input id="profileAddress" name="address" placeholder="الشارع، رقم المبنى، أقرب نقطة دالة">
+                  </div>
+                  <div>
+                    <label for="profileLocale">لغة الحساب</label>
+                    <select id="profileLocale" name="locale">
+                      <option value="ar">العربية</option>
+                      <option value="en">English</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-actions" style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
+                  <button class="primary-button" type="submit" style="background:#FF5000;color:#fff;">💾 حفظ وتثبيت المعلومات</button>
+                  <button id="cancelProfileEditBtn" class="secondary-button" type="button">إلغاء</button>
+                </div>
+              </form>
             </div>
-          </form>
           </div>
 
           <!-- Password & Security Tab -->
@@ -513,9 +609,9 @@
         </div>
 
         <div id="existingStoreArea" hidden>
-          <div class="store-unified-banner">
-            <span class="store-initial" id="storeInitial" style="width:64px;height:64px;border-radius:16px;background:#FF5000;color:#fff;font-size:26px;">B</span>
-            <div style="flex:1;min-width:180px;">
+          <div id="storeUnifiedBanner" class="store-unified-banner" style="background-size:cover;background-position:center;position:relative;overflow:hidden;">
+            <span class="store-initial" id="storeInitial" style="width:64px;height:64px;border-radius:16px;background:#FF5000;color:#fff;font-size:26px;overflow:hidden;position:relative;z-index:1;">B</span>
+            <div style="flex:1;min-width:180px;position:relative;z-index:1;">
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                 <h3 id="savedStoreName" style="font-size:20px;margin:0;color:#fff;">متجري</h3>
                 <span id="savedStoreStatus" class="store-status" style="background:#DCFCE7;color:#15803D;font-weight:700;">نشط</span>
@@ -525,8 +621,24 @@
             </div>
           </div>
 
+          <div class="store-meta-grid">
+            <div class="store-meta-item">
+              <span class="fixed-info-label">الاسم القانوني للتاجر</span>
+              <span id="savedLegalName" class="fixed-info-value" style="font-size:13px;">—</span>
+            </div>
+            <div class="store-meta-item">
+              <span class="fixed-info-label">هاتف المتجر الرسمي</span>
+              <span id="savedSellerPhone" class="fixed-info-value" style="font-size:13px;" dir="ltr">—</span>
+            </div>
+            <div class="store-meta-item">
+              <span class="fixed-info-label">عنوان المتجر</span>
+              <span id="savedSellerAddress" class="fixed-info-value" style="font-size:13px;">—</span>
+            </div>
+          </div>
+
           <div class="store-actions-grid">
             <a href="seller.html" class="store-action-chip">📊 لوحة المتجر</a>
+            <a href="balance.html" class="store-action-chip">💳 الرصيد والشحن</a>
             <a href="merchant.html" class="store-action-chip">📦 المنتجات والمخزون</a>
             <a href="orders.html?view=seller" class="store-action-chip">🛍️ طلبات المتجر</a>
             <a href="store-editor.html" class="store-action-chip">✏️ تخصيص الهوية</a>
@@ -547,6 +659,7 @@
   <script src="account-session.js"></script>
   <script src="support-tickets.js"></script>
   <script src="bemo-region.js"></script>
+  <script src="live-commerce.js"></script>
   <script src="account-page.js"></script>
 </body>
 </html>

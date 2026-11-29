@@ -178,7 +178,7 @@
       <nav class="header-actions">
         <a href="index.html" class="header-action-btn">
           <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.8" fill="none"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-          <span>السوق</span>
+          <span>الرئيسية</span>
         </a>
         <a href="orders.html?view=seller" class="header-action-btn">
           <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.8" fill="none"><path d="m3 7 9-5 9 5v11l-9 5-9-5V7Zm0 0 9 5 9-5M12 12v11"/></svg>
@@ -188,11 +188,11 @@
           <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.8" fill="none"><circle cx="12" cy="8" r="4"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg>
           <span>حسابي</span>
         </a>
-        <a href="market.html?view=cart" id="cartLink" class="header-action-btn cart-btn">
+        <a href="market.html" id="cartLink" class="header-action-btn cart-btn">
           <div class="action-icon-wrap">
             <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M5 7h14l1 14H4L5 7Z"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/></svg>
           </div>
-          <span data-t="cart">السلة</span>
+          <span data-t="cart">السلة والطلبات</span>
         </a>
       </nav>
     </div>
@@ -254,20 +254,20 @@
         <!-- Top-up Panel is dynamically inserted here by topup-panel.js -->
 
         <!-- Product Specific Rules -->
-        <section class="account-card" style="background:#FFF;border:1px solid #E2E8F0;border-radius:12px;padding:20px;margin-bottom:24px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #F1F5F9;padding-bottom:10px;margin-bottom:14px;">
-            <h2 data-t="rulesTitle" style="font-size:16px;font-weight:800;margin:0;color:#0F172A;">قواعد الاستقطاع الخاصة بالمنتجات</h2>
-            <span style="font-size:12px;color:#64748B;">خصومات واستثناءات محددة</span>
+        <section class="account-card" style="background:var(--bemo-surface,#FFF);border:1px solid var(--bemo-border,#E2E8F0);border-radius:12px;padding:20px;margin-bottom:24px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--bemo-border,#F1F5F9);padding-bottom:10px;margin-bottom:14px;">
+            <h2 data-t="rulesTitle" style="font-size:16px;font-weight:800;margin:0;color:var(--bemo-text,#0F172A);">قواعد الاستقطاع الخاصة بالمنتجات</h2>
+            <span style="font-size:12px;color:var(--bemo-muted,#64748B);">خصومات واستثناءات محددة</span>
           </div>
           <div id="rules"></div>
         </section>
 
         <!-- Balance Transactions History -->
-        <section class="account-card" style="background:#FFF;border:1px solid #E2E8F0;border-radius:12px;padding:20px;margin-bottom:24px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #F1F5F9;padding-bottom:10px;margin-bottom:14px;">
+        <section class="account-card" style="background:var(--bemo-surface,#FFF);border:1px solid var(--bemo-border,#E2E8F0);border-radius:12px;padding:20px;margin-bottom:24px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--bemo-border,#F1F5F9);padding-bottom:10px;margin-bottom:14px;">
             <div>
-              <h2 data-t="history" style="font-size:16px;font-weight:800;margin:0;color:#0F172A;">سجل الحركات المالية المعتمدة</h2>
-              <small style="color:#64748B;">آخر 100 حركة شحن واستقطاع وتسوية</small>
+              <h2 data-t="history" style="font-size:16px;font-weight:800;margin:0;color:var(--bemo-text,#0F172A);">سجل الحركات المالية المعتمدة</h2>
+              <small style="color:var(--bemo-muted,#64748B);">آخر 100 حركة شحن واستقطاع وتسوية</small>
             </div>
             <span style="font-size:18px;">📋</span>
           </div>
@@ -275,42 +275,42 @@
         </section>
 
         <!-- Admin Commission Setup (Hidden unless admin) -->
-        <section id="adminRules" class="account-card" hidden style="background:#FFFBF9;border:1px solid #FED7AA;border-radius:12px;padding:20px;margin-bottom:24px;">
-          <h2 data-t="adminTitle" style="font-size:16px;font-weight:800;margin:0 0 14px;color:#9A3412;">إعداد وتعديل حصة الاستقطاع (خاص بالإدارة)</h2>
+        <section id="adminRules" class="account-card" hidden style="background:var(--bemo-surface-secondary,#FFFBF9);border:1px solid var(--bemo-border,#FED7AA);border-radius:12px;padding:20px;margin-bottom:24px;">
+          <h2 data-t="adminTitle" style="font-size:16px;font-weight:800;margin:0 0 14px;color:var(--bemo-text,#9A3412);">إعداد وتعديل حصة الاستقطاع (خاص بالإدارة)</h2>
           <form id="ruleForm" class="account-form" style="display:grid;gap:12px;">
             <div class="balance-field">
               <label for="productId" data-t="productId" style="font-weight:700;font-size:12px;display:block;margin-bottom:4px;">معرّف المنتج (فارغ للنسبة العامة):</label>
-              <input id="productId" maxlength="36" style="width:100%;padding:8px;border:1px solid #CBD5E1;border-radius:6px;">
+              <input id="productId" maxlength="36" style="width:100%;padding:8px;border:1px solid var(--bemo-border,#CBD5E1);border-radius:6px;">
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
               <div class="balance-field">
                 <label for="rate" data-t="rateLabel" style="font-weight:700;font-size:12px;display:block;margin-bottom:4px;">النسبة المئوية %:</label>
-                <input id="rate" type="number" min="0" max="100" step="0.01" required style="width:100%;padding:8px;border:1px solid #CBD5E1;border-radius:6px;">
+                <input id="rate" type="number" min="0" max="100" step="0.01" required style="width:100%;padding:8px;border:1px solid var(--bemo-border,#CBD5E1);border-radius:6px;">
               </div>
               <div class="balance-field">
                 <label for="fixed" data-t="fixedLabel" style="font-weight:700;font-size:12px;display:block;margin-bottom:4px;">رسم ثابت إضافي:</label>
-                <input id="fixed" type="text" inputmode="decimal" value="0" required style="width:100%;padding:8px;border:1px solid #CBD5E1;border-radius:6px;">
+                <input id="fixed" type="text" inputmode="decimal" value="0" required style="width:100%;padding:8px;border:1px solid var(--bemo-border,#CBD5E1);border-radius:6px;">
               </div>
               <div class="balance-field">
                 <label for="currency" data-t="currencyLabel" style="font-weight:700;font-size:12px;display:block;margin-bottom:4px;">العملة:</label>
-                <input id="currency" maxlength="3" placeholder="IQD" style="width:100%;padding:8px;border:1px solid #CBD5E1;border-radius:6px;">
+                <input id="currency" maxlength="3" placeholder="IQD" style="width:100%;padding:8px;border:1px solid var(--bemo-border,#CBD5E1);border-radius:6px;">
               </div>
             </div>
             <div class="balance-field">
-              <label for="ruleReason" data-t="reasonLabel" style="font-weight:700;font-size:12px;display:block;margin-bottom:4px;">سبب القاعدة وملاحظات التعديل (20 حرفاً على الأقل):</label>
-              <textarea id="ruleReason" minlength="20" maxlength="1000" rows="2" required style="width:100%;padding:8px;border:1px solid #CBD5E1;border-radius:6px;font-family:inherit;"></textarea>
+              <label for="ruleReason" data-t="reasonLabel" style="font-weight:700;font-size:12px;display:block;margin-bottom:4px;">سبب القاعدة وملاحظات التعديل:</label>
+              <textarea id="ruleReason" minlength="3" maxlength="1000" rows="2" required style="width:100%;padding:8px;border:1px solid var(--bemo-border,#CBD5E1);border-radius:6px;font-family:inherit;"></textarea>
             </div>
             <button class="primary-button" data-t="saveRule" style="background:#FF5000;padding:8px 18px;border-radius:6px;font-weight:700;width:fit-content;">حفظ القاعدة</button>
           </form>
-          <p class="live-note" data-t="futureOnly" style="font-size:11px;color:#78350F;margin-top:10px;">تسري التغييرات على الطلبات الجديدة فقط. تعديل النسبة لا يفعّل الشحن أو الاستقطاع التلقائي.</p>
+          <p class="live-note" data-t="futureOnly" style="font-size:11px;color:var(--bemo-muted,#78350F);margin-top:10px;">تسري التغييرات على الطلبات الجديدة فقط. تعديل النسبة لا يفعّل الشحن أو الاستقطاع التلقائي.</p>
         </section>
 
         <!-- Manual Balance Administration (Hidden unless authorized admin) -->
-        <section id="manualAdmin" class="account-card" hidden style="background:#F8FAFC;border:1px solid #CBD5E1;border-radius:12px;padding:20px;">
-          <h2 data-t="manualTitle" style="font-size:16px;font-weight:800;margin:0 0 14px;color:#0F172A;">التحكم الإداري بالرصيد والحساب البنكي</h2>
+        <section id="manualAdmin" class="account-card" hidden style="background:var(--bemo-surface-secondary,#F8FAFC);border:1px solid var(--bemo-border,#CBD5E1);border-radius:12px;padding:20px;">
+          <h2 data-t="manualTitle" style="font-size:16px;font-weight:800;margin:0 0 14px;color:var(--bemo-text,#0F172A);">التحكم الإداري بالرصيد والحساب البنكي</h2>
           <div class="balance-field" style="margin-bottom:12px;">
-            <label for="adminStore" data-t="chooseStore" style="font-weight:700;font-size:12px;display:block;margin-bottom:4px;">المتجر المستهدف:</label>
-            <select id="adminStore" style="width:100%;padding:8px;border:1px solid #CBD5E1;border-radius:6px;"></select>
+            <label for="adminStore" data-t="chooseStore" style="font-weight:700;font-size:12px;display:block;margin-bottom:4px;">المتجر أو الحساب المستهدف:</label>
+            <select id="adminStore" style="width:100%;padding:8px;border:1px solid var(--bemo-border,#CBD5E1);border-radius:6px;"></select>
           </div>
           <p id="adminBalance" style="font-weight:700;color:#2563EB;margin-bottom:16px;font-size:13px;"></p>
 
@@ -318,7 +318,7 @@
             <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
               <div class="balance-field">
                 <label for="manualAction" data-t="actionLabel" style="font-weight:700;font-size:12px;display:block;margin-bottom:4px;">الإجراء:</label>
-                <select id="manualAction" style="width:100%;padding:8px;border:1px solid #CBD5E1;border-radius:6px;">
+                <select id="manualAction" style="width:100%;padding:8px;border:1px solid var(--bemo-border,#CBD5E1);border-radius:6px;">
                   <option value="CREDIT" data-t="credit">إضافة رصيد</option>
                   <option value="ADJUST_DOWN" data-t="debit">خفض الرصيد المتاح</option>
                   <option value="FREEZE" data-t="freeze">تجميد الحجز الجديد</option>
@@ -328,27 +328,27 @@
               </div>
               <div class="balance-field">
                 <label for="manualAmount" data-t="minorAmount" style="font-weight:700;font-size:12px;display:block;margin-bottom:4px;">المبلغ:</label>
-                <input id="manualAmount" type="text" inputmode="decimal" style="width:100%;padding:8px;border:1px solid #CBD5E1;border-radius:6px;">
+                <input id="manualAmount" type="text" inputmode="decimal" style="width:100%;padding:8px;border:1px solid var(--bemo-border,#CBD5E1);border-radius:6px;">
               </div>
               <div class="balance-field">
                 <label for="manualCurrency" data-t="currencyLabel" style="font-weight:700;font-size:12px;display:block;margin-bottom:4px;">العملة:</label>
-                <input id="manualCurrency" maxlength="3" placeholder="IQD" style="width:100%;padding:8px;border:1px solid #CBD5E1;border-radius:6px;">
+                <input id="manualCurrency" maxlength="3" placeholder="IQD" style="width:100%;padding:8px;border:1px solid var(--bemo-border,#CBD5E1);border-radius:6px;">
               </div>
             </div>
             <div class="balance-field">
               <label for="manualReference" data-t="referenceLabel" style="font-weight:700;font-size:12px;display:block;margin-bottom:4px;">المرجع الفريد:</label>
-              <input id="manualReference" maxlength="100" style="width:100%;padding:8px;border:1px solid #CBD5E1;border-radius:6px;">
+              <input id="manualReference" maxlength="100" style="width:100%;padding:8px;border:1px solid var(--bemo-border,#CBD5E1);border-radius:6px;">
             </div>
             <div class="balance-field">
-              <label for="manualReason" data-t="reasonLabel" style="font-weight:700;font-size:12px;display:block;margin-bottom:4px;">السبب الإداري والتفاصيل (20 حرفاً على الأقل):</label>
-              <textarea id="manualReason" minlength="20" maxlength="1000" rows="2" required style="width:100%;padding:8px;border:1px solid #CBD5E1;border-radius:6px;font-family:inherit;"></textarea>
+              <label for="manualReason" data-t="reasonLabel" style="font-weight:700;font-size:12px;display:block;margin-bottom:4px;">السبب الإداري والتفاصيل:</label>
+              <textarea id="manualReason" minlength="3" maxlength="1000" rows="2" required style="width:100%;padding:8px;border:1px solid var(--bemo-border,#CBD5E1);border-radius:6px;font-family:inherit;"></textarea>
             </div>
             <button class="primary-button" data-t="applyManual" style="background:#0F1E36;padding:8px 18px;border-radius:6px;font-weight:700;width:fit-content;">تنفيذ مع تسجيل السبب</button>
           </form>
 
           <!-- Store Bank Details Update Drawer -->
-          <details style="margin-top:16px;background:#FFF;padding:14px;border-radius:8px;border:1px solid #E2E8F0;">
-            <summary data-t="bankTitle" style="font-weight:700;cursor:pointer;color:#0F172A;">بيانات الحساب البنكي، الـ IBAN وبطاقة التحويل</summary>
+          <details style="margin-top:16px;background:var(--bemo-surface,#FFF);padding:14px;border-radius:8px;border:1px solid var(--bemo-border,#E2E8F0);">
+            <summary data-t="bankTitle" style="font-weight:700;cursor:pointer;color:var(--bemo-text,#0F172A);">بيانات الحساب البنكي، الـ IBAN وبطاقة التحويل</summary>
             <form id="bankForm" class="account-form" style="display:grid;gap:10px;margin-top:14px;">
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
                 <div class="balance-field">

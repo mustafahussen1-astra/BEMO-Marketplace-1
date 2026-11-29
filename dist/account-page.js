@@ -19,7 +19,7 @@
     providerReady:['استخدم حساب Gmail الخاص بك.','Use your Gmail account.'], providerDisabled:['تسجيل الدخول باستخدام Google غير متاح حالياً. يمكنك متابعة استكشاف السوق التجريبي.','Google sign-in is not available yet. You can keep exploring the demo marketplace.'], providerOffline:['تعذّر التحقق من إمكانية الدخول. تحقق من اتصالك وأعد المحاولة.','We could not check sign-in availability. Check your connection and try again.'], providerChecking:['نتحقق من إمكانية تسجيل الدخول…','Checking sign-in availability…'], redirecting:['جارٍ الانتقال إلى Google…','Taking you to Google…'],
     oneMoreStep:['خطوة واحدة','ONE MORE STEP'], completeProfile:['أكمل ملفك الشخصي','Make yourself at home'], profileIntro:['اختر الاسم الذي تريد استخدامه واللغة التي تفضّلها.','Choose the name you would like to use and your preferred language.'], email:['البريد','Email'], displayName:['الاسم','Name'], namePlaceholder:['الاسم الذي تود استخدامه','The name you would like to use'], preferredLanguage:['لغة الحساب','Account language'], finishProfile:['حفظ ومتابعة','Save and continue'], differentAccount:['الخروج لاستخدام حساب آخر','Sign out to use another account'], myAccount:['حسابي','MY ACCOUNT'], profileTitle:['ملفك الشخصي','Your profile'], saveChanges:['حفظ التغييرات','Save changes'],
     sellerSpace:['مساحة البائع','SELLER SPACE'], yourStore:['متجرك في BEMO','Your BEMO store'], storeIntro:['ابدأ بمتجر واحد لحسابك، دون انتظار موافقة مسبقة.','Start one store for your account, without waiting for preapproval.'], storeName:['اسم المتجر','Store name'], storeNamePlaceholder:['اسم يعكس متجرك','A name that feels like your store'], storeIdentifier:['معرّف المتجر','Store identifier'], slugHelp:['من 3 إلى 48 حرفاً إنجليزياً صغيراً أو رقماً، مع فواصل -. اختر معرّفاً فريداً.','Use 3–48 lowercase English letters or numbers, separated by hyphens. Choose a unique identifier.'], storeDescription:['وصف المتجر (اختياري)','Store description (optional)'], descriptionPlaceholder:['عرّف الزوار بمتجرك وما تنوي تقديمه.','Tell visitors about your store and what you plan to offer.'], storePublicNote:['سيظهر اسم المتجر ووصفه ومعرّفه في دليل المتاجر. لا تتوفر ميزة تعديلها أو إغلاق المتجر في هذه المرحلة.','Your store name, description and identifier will appear in the store directory. Editing these details and closing a store are not available at this stage.'], oneStoreNote:['لكل حساب متجر واحد؛ يمكنك إدارة المنتجات والمخزون؛ تابع الطلبات من مساحة الطلبات.','Each account has one store. Manage your products and stock; track orders from the orders workspace.'], createStore:['إنشاء متجري','Create my store'], storeSavedNote:['حُفظ متجرك في حسابك. يمكنك إدارة المنتجات والمخزون؛ تابع الطلبات من مساحة الطلبات.','Your store is saved to your account. Manage your products and stock; track orders from the orders workspace.'],
-    realDataNote:['حسابك ومتجرك ومنتجاتك وطلباتك مرتبطة بالخدمة.','Your account, store, products and orders are connected to the service.'], footerLine:['عالم من الاكتشافات الجميلة.','A world of good finds.'], callbackTitle:['نُكمل تسجيل دخولك','Finishing your sign-in'], callbackCopy:['لحظات، ونعيدك إلى حسابك.','Just a moment. We will take you to your account.'], callbackFailed:['لم يكتمل تسجيل الدخول','Sign-in was not completed'], callbackFailedCopy:['يمكنك العودة إلى الحساب والمحاولة من جديد.','You can return to your account and try again.'], returnToAccount:['العودة إلى الحساب','Back to your account'], profileSaved:['تم حفظ بيانات حسابك.','Your profile is saved.'], storeCreated:['تم إنشاء متجرك وحفظه في حسابك.','Your store has been created and saved to your account.'], signedIn:['تم تسجيل الدخول بنجاح! مرحباً بك في BEMO.','Signed in successfully! Welcome to BEMO.'], signedOut:['تم تسجيل الخروج.','You are signed out.'], ACTIVE:['نشط','Active'], CLOSED:['مغلق','Closed'], SUSPENDED:['موقوف','Suspended'], storeStatusUnknown:['غير متاح','Unavailable']
+    realDataNote:['حسابك ومتجرك ومنتجاتك وطلباتك مرتبطة بالخدمة.','Your account, store, products and orders are connected to the service.'], footerLine:['عالم من الاكتشافات الجميلة.','A world of good finds.'], callbackTitle:['نُكمل تسجيل دخولك','Finishing your sign-in'], callbackCopy:['لحظات، ونعيدك إلى حسابك.','Just a moment. We will take you to your account.'], callbackFailed:['لم يكتمل تسجيل الدخول','Sign-in was not completed'], callbackFailedCopy:['يمكنك العودة إلى الحساب والمحاولة من جديد.','You can return to your account and try again.'], returnToAccount:['العودة إلى الحساب','Back to your account'], profileSaved:['تم حفظ وتثبيت بيانات حسابك بنجاح.','Your profile details are saved and pinned.'], storeCreated:['تم إنشاء متجرك وحفظه في حسابك.','Your store has been created and saved to your account.'], signedIn:['تم تسجيل الدخول بنجاح! مرحباً بك في BEMO.','Signed in successfully! Welcome to BEMO.'], signedOut:['تم تسجيل الخروج.','You are signed out.'], ACTIVE:['نشط','Active'], CLOSED:['مغلق','Closed'], SUSPENDED:['موقوف','Suspended'], storeStatusUnknown:['غير متاح','Unavailable']
   };
   const errors = {
     CONFIG_INVALID:['الحساب غير متاح حالياً. حاول مرة أخرى لاحقاً.','Accounts are not available right now. Please try again later.'], SDK_UNAVAILABLE:['تعذّر تحميل صفحة الحساب بالكامل. أعد تحميل الصفحة.','The account page could not load completely. Reload the page.'], STORAGE_UNAVAILABLE:['يلزم السماح للموقع بحفظ جلسة الدخول في هذا المتصفح. تحقق من إعدادات الخصوصية ثم أعد المحاولة.','This site needs browser storage to keep your sign-in session. Check your privacy settings and try again.'],
@@ -38,7 +38,74 @@
   const text = key => (words[key] || ['', ''])[lang === 'ar' ? 0 : 1];
   const errorText = code => (errors[code] || errors.REQUEST_FAILED)[lang === 'ar' ? 0 : 1];
   let state = null, previousOwner = '', profileSeededFor = '', successKey = '', callbackFailure = '', actionRunning = false, storeTargetShown = false;
+  let isEditingProfile = false, draftAvatarFile = null, draftCoverFile = null, clearAvatarFlag = false, clearCoverFlag = false, draftAvatarUrl = '', draftCoverUrl = '';
   const api = window.BemoAccount;
+
+  function formatMoney(minor, currency = 'IQD') {
+    const val = Number.isSafeInteger(minor) ? minor : 0;
+    if (window.BemoLive?.money) {
+      try { return window.BemoLive.money(val, currency, lang); } catch (_) {}
+    }
+    return new Intl.NumberFormat(lang === 'ar' ? 'ar-IQ' : 'en', {
+      style: 'currency', currency, minimumFractionDigits: currency === 'JPY' ? 0 : (['IQD','KWD','BHD','OMR','JOD'].includes(currency) ? 3 : 2)
+    }).format(val / (currency === 'JPY' ? 1 : (['IQD','KWD','BHD','OMR','JOD'].includes(currency) ? 1000 : 100)));
+  }
+
+  function resolveMediaSrc(path) {
+    if (!path || typeof path !== 'string') return '';
+    if (/^(data:image\/(png|jpeg|webp);base64,|https?:\/\/)/i.test(path)) return path;
+    return window.BemoLocalWorkspace?.getPublicMedia?.(path) || '';
+  }
+
+  function renderThumbNode(node, src, altText, fallbackText) {
+    if (!node) return;
+    if (src) {
+      node.replaceChildren();
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = altText;
+      img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;';
+      node.appendChild(img);
+    } else {
+      node.textContent = fallbackText;
+    }
+  }
+
+  function applyMediaElements(profile) {
+    const avatarSrc = clearAvatarFlag ? '' : (draftAvatarUrl || resolveMediaSrc(profile?.avatar_path));
+    const coverSrc = clearCoverFlag ? '' : (draftCoverUrl || resolveMediaSrc(profile?.cover_path));
+    const handle = profile?.username || state?.identity?.username || 'B';
+    const initial = Array.from(profile?.display_name || handle || 'B')[0];
+
+    renderThumbNode($('accountAvatar'), avatarSrc, profile?.display_name || 'Avatar', initial);
+    renderThumbNode($('avatarEditPreview'), avatarSrc, 'Avatar preview', '👤');
+    if ($('removeAvatarBtn')) $('removeAvatarBtn').hidden = !avatarSrc;
+
+    if ($('profileHeroBanner')) {
+      $('profileHeroBanner').style.backgroundImage = coverSrc
+        ? `url('${coverSrc.replace(/'/g, '%27')}')`
+        : '';
+    }
+    renderThumbNode($('coverEditPreview'), coverSrc, 'Cover preview', '🖼️');
+    if ($('removeCoverBtn')) $('removeCoverBtn').hidden = !coverSrc;
+  }
+
+  function setProfileEditMode(editing) {
+    isEditingProfile = !!editing;
+    if ($('profFixedView')) $('profFixedView').hidden = isEditingProfile;
+    if ($('profEditView')) $('profEditView').hidden = !isEditingProfile;
+    if (!isEditingProfile) {
+      draftAvatarFile = null;
+      draftCoverFile = null;
+      clearAvatarFlag = false;
+      clearCoverFlag = false;
+      draftAvatarUrl = '';
+      draftCoverUrl = '';
+      if ($('avatarUploadInput')) $('avatarUploadInput').value = '';
+      if ($('coverUploadInput')) $('coverUploadInput').value = '';
+      if (state?.profile) applyMediaElements(state.profile);
+    }
+  }
 
   function setLanguage(value) {
     lang = value;
@@ -92,19 +159,33 @@
     if ($('savedStoreName')) $('savedStoreName').textContent = '';
     if ($('savedStoreSlug')) $('savedStoreSlug').textContent = '';
     if ($('savedStoreDescription')) $('savedStoreDescription').textContent = '';
+    if ($('savedLegalName')) $('savedLegalName').textContent = '—';
+    if ($('savedSellerPhone')) $('savedSellerPhone').textContent = '—';
+    if ($('savedSellerAddress')) $('savedSellerAddress').textContent = '—';
+    if ($('fixedUsername')) $('fixedUsername').textContent = '';
+    if ($('fixedName')) $('fixedName').textContent = '';
+    if ($('fixedEmail')) $('fixedEmail').textContent = '';
+    if ($('fixedPhone')) $('fixedPhone').textContent = '';
+    if ($('fixedLocation')) $('fixedLocation').textContent = '';
+    if ($('fixedAddress')) $('fixedAddress').textContent = '';
+    if ($('fixedLocale')) $('fixedLocale').textContent = '';
+    if ($('statBalanceAmount')) $('statBalanceAmount').textContent = formatMoney(0, 'IQD');
+    if ($('profileHeroBanner')) $('profileHeroBanner').style.backgroundImage = '';
+    if ($('storeUnifiedBanner')) $('storeUnifiedBanner').style.backgroundImage = '';
     if ($('accountAvatar')) $('accountAvatar').textContent = '';
     if ($('storeInitial')) $('storeInitial').textContent = '';
     if ($('savedStoreStatus')) $('savedStoreStatus').textContent = '';
+    setProfileEditMode(false);
     profileSeededFor = ''; previousOwner = ''; successKey = ''; storeTargetShown = false;
   }
   function render(next) {
     state = next;
     const phase = next.phase || 'error', busy = !!next.busy || actionRunning;
     const owner = next.identity?.email || next.profile?.email || '';
-    // Also clear hidden DOM values when the engine clears its verified identity.
-    // A pending write retains that identity, so validation errors preserve drafts.
-    if (previousOwner && owner !== previousOwner) clearPrivateForms();
-    if (owner) previousOwner = owner;
+    const ownerKey = next.profile?.id || next.identity?.id || owner;
+    // Also clear hidden DOM values when the engine switches authenticated identity.
+    if (previousOwner && ownerKey !== previousOwner) clearPrivateForms();
+    if (ownerKey) previousOwner = ownerKey;
     const loading = phase === 'idle' || phase === 'loading' || phase === 'redirecting';
     if ($('pageLoading')) {
       $('pageLoading').hidden = !loading;
@@ -153,55 +234,55 @@
     if (phase === 'ready' && next.profile) {
       const profile = next.profile;
       const handle = profile.username || next.identity?.username || (profile.email ? profile.email.split('@')[0] : 'bemo_user');
-      if ($('profileEmail')) $('profileEmail').textContent = profile.email || '';
+      let savedProf = {};
+      try { savedProf = JSON.parse(localStorage.getItem('bemo-profile-defaults') || '{}'); } catch (_) {}
+      const resolvedPhone = profile.phone || savedProf.phone || '';
+      const resolvedCity = profile.city || savedProf.city || '';
+      const resolvedCountry = profile.country || savedProf.country || 'العراق (Iraq)';
+      const resolvedAddress = profile.address || savedProf.address || '';
+      const resolvedEmail = profile.email || next.identity?.email || '';
+      const resolvedLocale = profile.locale === 'en' ? 'en' : 'ar';
+
+      if ($('profileEmail')) $('profileEmail').textContent = resolvedEmail;
       if ($('profileTitle')) $('profileTitle').textContent = profile.display_name || handle;
       if ($('heroProfileHandle')) $('heroProfileHandle').textContent = '@' + handle;
       if ($('heroStoreBadge')) $('heroStoreBadge').hidden = !next.store;
-      let savedAvatar = '';
-      try { savedAvatar = localStorage.getItem('bemo-profile-avatar-v1') || ''; } catch (_) {}
-      if ($('accountAvatar')) {
-        if (savedAvatar && /^data:image\/(png|jpeg|webp);base64,/.test(savedAvatar)) {
-          $('accountAvatar').innerHTML = '';
-          const img = document.createElement('img');
-          img.src = savedAvatar;
-          img.alt = profile.display_name || 'Avatar';
-          img.style.cssText = 'width:100%;height:100%;object-fit:cover;';
-          $('accountAvatar').appendChild(img);
-        } else {
-          $('accountAvatar').textContent = Array.from(profile.display_name || handle || 'B')[0];
-        }
-      }
-      if ($('completenessBar') && $('completenessPct') && $('completenessChips')) {
-        let savedProf = {};
-        try { savedProf = JSON.parse(localStorage.getItem('bemo-profile-defaults') || '{}'); } catch (_) {}
-        const checks = [
-          ['@اليوزر', !!handle],
-          ['الصورة الشخصية', !!savedAvatar],
-          ['رقم الهاتف', !!(profile.phone || savedProf.phone)],
-          ['العنوان', !!savedProf.address],
-          ['متجرك', !!next.store]
-        ];
-        const pct = Math.round((checks.filter(c => c[1]).length / checks.length) * 100);
-        $('completenessPct').textContent = pct + '%';
-        $('completenessBar').style.width = pct + '%';
-        $('completenessChips').replaceChildren();
-        for (const [label, done] of checks) {
-          const span = document.createElement('span');
-          span.className = 'comp-chip' + (done ? ' done' : '');
-          span.textContent = (done ? '✓ ' : '+ ') + label;
-          $('completenessChips').appendChild(span);
-        }
-      }
-      if (profileSeededFor !== profile.id) {
+      applyMediaElements(profile);
+
+      if ($('fixedUsername')) $('fixedUsername').textContent = '@' + handle;
+      if ($('fixedName')) $('fixedName').textContent = profile.display_name || handle;
+      if ($('fixedEmail')) $('fixedEmail').textContent = resolvedEmail || '—';
+      if ($('fixedPhone')) $('fixedPhone').textContent = resolvedPhone || (lang === 'ar' ? 'غير مضاف' : 'Not set');
+      if ($('fixedLocation')) $('fixedLocation').textContent = [resolvedCity, resolvedCountry].filter(Boolean).join(' — ') || (lang === 'ar' ? 'غير محدد' : 'Not set');
+      if ($('fixedLocale')) $('fixedLocale').textContent = resolvedLocale === 'en' ? 'English' : 'العربية';
+      if ($('fixedAddress')) $('fixedAddress').textContent = resolvedAddress || (lang === 'ar' ? 'غير مضاف' : 'Not set');
+      if ($('profFixedView')) $('profFixedView').hidden = isEditingProfile;
+      if ($('profEditView')) $('profEditView').hidden = !isEditingProfile;
+
+      try {
+        const db = JSON.parse(localStorage.getItem('bemo-local-db-v1') || '{}');
+        const addrs = JSON.parse(localStorage.getItem('bemo-user-addresses') || '[]');
+        const myOrders = (db.orders || []).filter(o => o.buyer_id === profile.id || !o.buyer_id);
+        if ($('statOrdersCount')) $('statOrdersCount').textContent = String(myOrders.length);
+        if ($('statAddressesCount')) $('statAddressesCount').textContent = String(addrs.length);
+        if ($('statStoreLabel')) $('statStoreLabel').textContent = next.store ? ('@' + (next.store.slug || 'store')) : (lang === 'ar' ? 'لا يوجد متجر بعد' : 'No store yet');
+        const localSess = JSON.parse(localStorage.getItem('bemo-auth-session') || 'null');
+        const wallet = window.BemoLocalWorkspace?.getAccountWalletSummary?.(localSess, next);
+        const balRow = wallet?.balances?.[0] || { available_minor: 0, currency: 'IQD' };
+        if ($('statBalanceAmount')) $('statBalanceAmount').textContent = formatMoney(Number(balRow.available_minor || 0), balRow.currency || 'IQD');
+      } catch (_) {}
+
+      const seedSig = `${profile.id}|${handle}|${resolvedEmail}|${resolvedPhone}|${resolvedCity}|${resolvedAddress}|${resolvedLocale}`;
+      if (profileSeededFor !== seedSig) {
         if ($('profileName')) $('profileName').value = profile.display_name || '';
-        if ($('profileUsername')) $('profileUsername').value = profile.username || next.identity?.username || '';
-        if ($('profileLocale')) $('profileLocale').value = profile.locale === 'en' ? 'en' : 'ar';
+        if ($('profileUsername')) $('profileUsername').value = handle;
+        if ($('profileEmailInput')) $('profileEmailInput').value = resolvedEmail;
+        if ($('profileLocale')) $('profileLocale').value = resolvedLocale;
+        if ($('profilePhone')) $('profilePhone').value = resolvedPhone;
+        if ($('profileCity')) $('profileCity').value = resolvedCity;
+        if ($('profileCountry')) $('profileCountry').value = resolvedCountry;
+        if ($('profileAddress')) $('profileAddress').value = resolvedAddress;
         try {
-          const savedProf = JSON.parse(localStorage.getItem('bemo-profile-defaults') || '{}');
-          if ($('profilePhone')) $('profilePhone').value = profile.phone || savedProf.phone || '';
-          if ($('profileCity')) $('profileCity').value = savedProf.city || '';
-          if ($('profileCountry') && savedProf.country) $('profileCountry').value = savedProf.country;
-          if ($('profileAddress')) $('profileAddress').value = savedProf.address || '';
           const prefs = JSON.parse(localStorage.getItem('bemo-notif-prefs-v1') || '{"orders":true,"security":true,"promos":false}');
           if ($('prefOrders')) $('prefOrders').checked = prefs.orders !== false;
           if ($('prefSecurity')) $('prefSecurity').checked = prefs.security !== false;
@@ -211,15 +292,7 @@
           const sess = api.listSessions();
           $('sessionsList').textContent = sess.length ? sess.map(s => `🟢 ${s.device} (${s.email})`).join(' · ') : 'لا توجد جلسات أخرى';
         }
-        try {
-          const db = JSON.parse(localStorage.getItem('bemo-local-db-v1') || '{}');
-          const addrs = JSON.parse(localStorage.getItem('bemo-user-addresses') || '[]');
-          const myOrders = (db.orders || []).filter(o => o.buyer_id === profile.id || !o.buyer_id);
-          if ($('statOrdersCount')) $('statOrdersCount').textContent = String(myOrders.length);
-          if ($('statAddressesCount')) $('statAddressesCount').textContent = String(addrs.length);
-          if ($('statStoreLabel')) $('statStoreLabel').textContent = next.store ? ('@' + (next.store.slug || 'store')) : (lang === 'ar' ? 'لا يوجد متجر بعد' : 'No store yet');
-        } catch (_) {}
-        profileSeededFor = profile.id;
+        profileSeededFor = seedSig;
       }
       if ($('newStoreArea')) $('newStoreArea').hidden = !!next.store;
       if ($('existingStoreArea')) $('existingStoreArea').hidden = !next.store;
@@ -230,7 +303,17 @@
           $('savedStoreDescription').textContent = next.store.description || '';
           $('savedStoreDescription').hidden = !next.store.description;
         }
-        if ($('storeInitial')) $('storeInitial').textContent = Array.from(next.store.title || 'B')[0];
+        const storeLogo = resolveMediaSrc(next.store.logo_path);
+        const storeCover = resolveMediaSrc(next.store.cover_path);
+        renderThumbNode($('storeInitial'), storeLogo, next.store.title || 'Store', Array.from(next.store.title || 'B')[0]);
+        if ($('storeUnifiedBanner')) {
+          $('storeUnifiedBanner').style.backgroundImage = storeCover
+            ? `linear-gradient(125deg, rgba(15,30,54,0.72), rgba(15,30,54,0.82)), url('${storeCover.replace(/'/g, '%27')}')`
+            : '';
+        }
+        if ($('savedLegalName')) $('savedLegalName').textContent = next.store.legal_name || (lang === 'ar' ? 'مثبّت في سجل التاجر' : 'Verified');
+        if ($('savedSellerPhone')) $('savedSellerPhone').textContent = next.store.phone || '—';
+        if ($('savedSellerAddress')) $('savedSellerAddress').textContent = next.store.address || '—';
         if ($('savedStoreStatus')) $('savedStoreStatus').textContent = text(['ACTIVE','CLOSED','SUSPENDED'].includes(next.store.status) ? next.store.status : 'storeStatusUnknown');
         if ($('visitPublicStoreBtn')) $('visitPublicStoreBtn').href = 'store.html?store=' + encodeURIComponent(next.store.slug || '');
       }
@@ -241,7 +324,7 @@
       }
     }
   }
-  async function runAction(action, success = '', focusTarget = null, verified = null) {
+  async function runAction(action, success = '', focusTarget = null, verified = null, allowOwnerChange = false) {
     if (actionRunning || !api) return;
     const startingOwner = state?.identity?.email || state?.profile?.email || '';
     actionRunning = true; successKey = ''; if (state) render(state);
@@ -250,13 +333,16 @@
       actionRunning = false;
       if (result?.error) { render(result); $('pageError').focus(); return; }
       const currentOwner = result?.identity?.email || result?.profile?.email || '';
-      const confirmed = !success || (success === 'signedOut' ? result?.phase === 'guest' : success === 'signedIn' ? (result?.phase === 'ready' && !!currentOwner) : result?.phase === 'ready' && currentOwner === startingOwner && (!verified || verified(result)));
+      const confirmed = !success || (success === 'signedOut' ? result?.phase === 'guest' : success === 'signedIn' ? (result?.phase === 'ready' && !!currentOwner) : result?.phase === 'ready' && (allowOwnerChange || currentOwner === startingOwner) && (!verified || verified(result)));
       if (!confirmed) {
         render({...api.getState(), error:{code:'SESSION_CHANGED',retryable:true}});
         $('pageError').focus();
         return;
       }
-      if (success === 'profileSaved' && result?.phase === 'ready') profileSeededFor = '';
+      if (success === 'profileSaved' && result?.phase === 'ready') {
+        profileSeededFor = '';
+        setProfileEditMode(false);
+      }
       if (success === 'signedOut' && result?.phase === 'guest') clearPrivateForms();
       successKey = success;
       render(result || api.getState());
@@ -313,18 +399,48 @@
     const password = $('authPassword')?.value;
     runAction(() => api.signInWithUsername({ username, password }), 'signedIn', $('signInTitle'));
   });
-  $('avatarUploadInput')?.addEventListener('change', event => {
-    const file = event.target?.files?.[0];
-    if (!file || file.size > 2097152) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(reader.result)) {
-        try { localStorage.setItem('bemo-profile-avatar-v1', reader.result); } catch (_) {}
-        render(api.getState());
-        if ($('pageMessage')) { $('pageMessage').textContent = lang === 'ar' ? 'تم تحديث صورة الملف الشخصي.' : 'Profile photo updated.'; $('pageMessage').hidden = false; }
+  $('editProfileBtn')?.addEventListener('click', () => {
+    setProfileEditMode(true);
+    $('profileUsername')?.focus();
+  });
+  $('cancelProfileEditBtn')?.addEventListener('click', () => {
+    profileSeededFor = '';
+    setProfileEditMode(false);
+    if (state) render(state);
+  });
+  function bindImageDraft(inputId, kind) {
+    $(inputId)?.addEventListener('change', event => {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+      if (file.size > 2097152 || !['image/png','image/jpeg','image/webp'].includes(file.type)) {
+        if ($('pageErrorText') && $('pageError')) {
+          $('pageErrorText').textContent = lang === 'ar' ? 'يرجى اختيار صورة بصيغة PNG أو JPG أو WEBP بحجم أصغر من 2 ميغابايت.' : 'Please choose a PNG, JPG, or WEBP image under 2 MB.';
+          $('pageError').hidden = false;
+        }
+        event.target.value = '';
+        return;
       }
-    };
-    reader.readAsDataURL(file);
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result !== 'string') return;
+        if (kind === 'avatar') { draftAvatarFile = file; draftAvatarUrl = reader.result; clearAvatarFlag = false; }
+        else { draftCoverFile = file; draftCoverUrl = reader.result; clearCoverFlag = false; }
+        if (state?.profile) applyMediaElements(state.profile);
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+  bindImageDraft('avatarUploadInput', 'avatar');
+  bindImageDraft('coverUploadInput', 'cover');
+  $('removeAvatarBtn')?.addEventListener('click', () => {
+    draftAvatarFile = null; draftAvatarUrl = ''; clearAvatarFlag = true;
+    if ($('avatarUploadInput')) $('avatarUploadInput').value = '';
+    if (state?.profile) applyMediaElements(state.profile);
+  });
+  $('removeCoverBtn')?.addEventListener('click', () => {
+    draftCoverFile = null; draftCoverUrl = ''; clearCoverFlag = true;
+    if ($('coverUploadInput')) $('coverUploadInput').value = '';
+    if (state?.profile) applyMediaElements(state.profile);
   });
   $('passwordForm')?.addEventListener('submit', async event => {
     event.preventDefault();
@@ -385,34 +501,55 @@
       if (formId === 'onboardingForm') name.setCustomValidity(name.value.trim() ? '' : errorText('PROFILE_INVALID'));
       else name.setCustomValidity(resolvedName ? '' : errorText('PROFILE_INVALID'));
       if (!form.reportValidity()) return;
-      const input = {display_name:resolvedName,locale:form.elements.locale.value};
+      const phone = form.elements.phone ? form.elements.phone.value.trim() : undefined;
+      const city = form.elements.city ? form.elements.city.value.trim() : undefined;
+      const country = form.elements.country ? (form.elements.country.value.trim() || 'العراق (Iraq)') : undefined;
+      const address = form.elements.address ? form.elements.address.value.trim() : undefined;
+      const email = form.elements.email?.value?.trim().toLowerCase() || '';
+      const input = {
+        display_name: resolvedName,
+        locale: form.elements.locale.value
+      };
+      if (phone !== undefined) input.phone = phone;
+      if (city !== undefined) input.city = city;
+      if (country !== undefined) input.country = country;
+      if (address !== undefined) input.address = address;
       if (form.elements.username) input.username = uVal;
-      if (form.elements.phone) input.phone = form.elements.phone.value.trim();
-      try {
-        const phone = form.elements.phone?.value?.trim() || '';
-        const city = form.elements.city?.value?.trim() || '';
-        const country = form.elements.country?.value?.trim() || 'العراق (Iraq)';
-        const address = form.elements.address?.value?.trim() || '';
-        const recipient = resolvedName;
-        const cur = JSON.parse(localStorage.getItem('bemo-profile-defaults') || '{}');
-        localStorage.setItem('bemo-profile-defaults', JSON.stringify({...cur, recipient, phone, country, city, address}));
-        // Sync default address
+      if (email) input.email = email;
+      if (formId === 'profileForm') {
+        if (draftAvatarFile) input.avatarFile = draftAvatarFile;
+        else if (clearAvatarFlag) input.avatar_path = '';
+        if (draftCoverFile) input.coverFile = draftCoverFile;
+        else if (clearCoverFlag) input.cover_path = '';
+      }
+      if (formId === 'profileForm') {
         try {
+          const cur = JSON.parse(localStorage.getItem('bemo-profile-defaults') || '{}');
+          localStorage.setItem('bemo-profile-defaults', JSON.stringify({...cur, recipient: resolvedName, phone: phone || '', country: country || 'العراق (Iraq)', city: city || '', address: address || ''}));
           const addrs = JSON.parse(localStorage.getItem('bemo-user-addresses') || '[]');
           if (address && phone) {
             const newAddr = {
               id: 'addr-profile-default',
               version: 1,
               label: 'العنوان الأساسي للطلب',
-              delivery: { recipient, phone, country, region: city, city, address, note: '' }
+              delivery: { recipient: resolvedName, phone, country: country || 'العراق (Iraq)', region: city || '', city: city || '', address, note: '' }
             };
             const filtered = addrs.filter(a => a.id !== 'addr-profile-default');
             filtered.unshift(newAddr);
             localStorage.setItem('bemo-user-addresses', JSON.stringify(filtered));
           }
         } catch (_) {}
-      } catch (_) {}
-      runAction(() => api.saveProfile(input), 'profileSaved', formId === 'onboardingForm' ? $('profileTitle') : form.querySelector('[type=submit]'), result => result.profile?.display_name === input.display_name && result.profile?.locale === input.locale);
+      }
+      runAction(
+        () => api.saveProfile(input),
+        'profileSaved',
+        formId === 'onboardingForm' ? $('profileTitle') : ($('editProfileBtn') || $('profileTitle')),
+        result => result.profile?.display_name === input.display_name
+          && result.profile?.locale === input.locale
+          && (!input.username || result.profile?.username === input.username)
+          && (!input.email || result.profile?.email === input.email),
+        Boolean(input.email)
+      );
     });
   }
   $('storeForm')?.addEventListener('submit', event => {
