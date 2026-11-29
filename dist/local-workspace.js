@@ -138,6 +138,13 @@
     if (!db.features || typeof db.features !== 'object') {
       db.features = { hide_buyer_before_accept: true };
     }
+    if (!Array.isArray(db.platform_banks) || !db.platform_banks.length) {
+      db.platform_banks = PLATFORM_BANKS.map(b => ({
+        ...b,
+        iban: b.account_number,
+        active: true
+      }));
+    }
     return db;
   }
 
@@ -1245,7 +1252,15 @@
           return ok({ enabled: db.commission.enabled });
         }
 
-        const sid = args.store_id;
+        let sid = args.store_id;
+        if (!sid) {
+          const store = requireStore(db, ctx);
+          sid = store?.id;
+        }
+        if (sid && !db.stores[sid]) {
+          const found = Object.values(db.stores).find(s => s.slug === sid || s.id === sid);
+          if (found) sid = found.id;
+        }
         if (!sid || !db.stores[sid]) return fail('STORE_UNAVAILABLE');
         const acct = db.finance_accounts[sid] || (db.finance_accounts[sid] = { store_id: sid, frozen: false, version: 1, bank: {} });
 
@@ -1327,7 +1342,7 @@
           saveDb(db);
           return ok({
             slug: s.slug,
-            banks: PLATFORM_BANKS,
+            banks: (db.platform_banks || PLATFORM_BANKS).filter(b => b.active !== false),
             rows: db.topups.filter(r => r.store_id === s.id).sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
           });
         }
@@ -1346,7 +1361,7 @@
             slug: s.slug,
             amount_minor,
             currency,
-            bank_id: input.bank_id || PLATFORM_BANKS[0].id,
+            bank_id: input.bank_id || (db.platform_banks && db.platform_banks[0] ? db.platform_banks[0].id : PLATFORM_BANKS[0].id),
             reference,
             note: String(input.note || '').trim(),
             receipt_path,
@@ -1362,14 +1377,21 @@
         if (op === 'QUEUE') {
           saveDb(db);
           return ok({
-            rows: db.topups.filter(r => r.status === 'PENDING').sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+            rows: db.topups.filter(r => r.status === 'PENDING').sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).map(r => {
+              const st = db.stores[r.store_id];
+              return {
+                ...r,
+                store_slug: st ? st.slug : (r.slug || ''),
+                store_title: st ? st.title : (r.store_title || '')
+              };
+            })
           });
         }
         if (op === 'APPROVE' || op === 'REJECT') {
           const tRow = db.topups.find(r => r.id === input.id && r.status === 'PENDING');
           const reason = String(input.reason || '').trim();
           if (!tRow) return fail('ORDER_UNAVAILABLE');
-          if (reason.length < 20) return fail('REASON_REQUIRED');
+          if (reason.length < 3) return fail('REASON_REQUIRED');
           const approved = op === 'APPROVE';
           tRow.status = approved ? 'APPROVED' : 'REJECTED';
           tRow.state = tRow.status;
@@ -1408,6 +1430,59 @@
           return ok(tRow);
         }
         return fail('ACTION_INVALID');
+      }
+
+      if (name === 'bemo_admin_platform_banks') {
+        const op = String(args.operation || 'LIST').toUpperCase();
+        const input = args.input || {};
+        if (op === 'LIST') {
+          saveDb(db);
+          return ok({ banks: db.platform_banks || [] });
+        }
+        if (op === 'SAVE' || op === 'ADD' || op === 'UPDATE') {
+          const bankName = String(input.bank || '').trim();
+          const currency = String(input.currency || 'IQD').toUpperCase();
+          const beneficiary = String(input.beneficiary || '').trim();
+          const acctNum = String(input.account_number || '').trim();
+          const iban = String(input.iban || acctNum).trim();
+          const instructions = String(input.instructions || '').trim();
+          if (!bankName || !acctNum) return fail('BANK_INVALID');
+          let target = db.platform_banks.find(b => b.id === input.id);
+          if (target) {
+            target.bank = bankName;
+            target.currency = currency;
+            target.beneficiary = beneficiary;
+            target.account_number = acctNum;
+            target.iban = iban;
+            target.instructions = instructions;
+            if (input.active != null) target.active = Boolean(input.active);
+          } else {
+            target = {
+              id: input.id || ('bank-' + uuid().slice(0, 8)),
+              bank: bankName,
+              currency,
+              beneficiary,
+              account_number: acctNum,
+              iban,
+              instructions,
+              active: input.active !== false
+            };
+            db.platform_banks.push(target);
+          }
+          saveDb(db);
+          return ok({ ok: true, bank: target, banks: db.platform_banks });
+        }
+        if (op === 'DELETE') {
+          const targetId = String(input.id || '');
+          db.platform_banks = db.platform_banks.filter(b => b.id !== targetId);
+          saveDb(db);
+          return ok({ ok: true, banks: db.platform_banks });
+        }
+        return fail('ACTION_INVALID');
+      }
+
+      if (name === 'bemo_admin_site_stats') {
+        return ok(computeSiteStats(db));
       }
 
       // 6. Orders, Checkout, Privacy, Receipts & Support
@@ -2258,6 +2333,73 @@
     return { average, count, reviews: list };
   }
 
+  function getPublicPlatformBanks() {
+    const db = loadDb();
+    return (db.platform_banks || PLATFORM_BANKS).filter(b => b.active !== false);
+  }
+
+  function computeSiteStats(db) {
+    let localAccounts = {};
+    try { localAccounts = JSON.parse(localStorage.getItem('bemo-local-accounts') || '{}'); } catch (_) {}
+    const usersCount = Math.max(Object.keys(db.users || {}).length, Object.keys(localAccounts || {}).length, 1);
+    const stores = Object.values(db.stores || {});
+    const activeStoresCount = stores.filter(s => (s.status || 'ACTIVE') === 'ACTIVE').length;
+    const products = Object.values(db.products || {});
+    const publishedProductsCount = products.filter(p => p.status === 'ACTIVE').length;
+    let localOrders = [];
+    try { localOrders = JSON.parse(localStorage.getItem('bemo-orders-local') || '[]'); } catch (_) {}
+    const mergedMap = new Map();
+    for (const o of (db.orders || [])) mergedMap.set(o.id, o);
+    for (const o of localOrders) { if (!mergedMap.has(o.id)) mergedMap.set(o.id, o); }
+    const allOrders = Array.from(mergedMap.values());
+    const codByCurrency = {};
+    for (const o of allOrders) {
+      const cur = o.currency || 'IQD';
+      codByCurrency[cur] = (codByCurrency[cur] || 0) + (Number(o.total_minor) || 0);
+    }
+    const commByCurrency = {};
+    for (const h of Object.values(db.commission_holds || {})) {
+      if (h && ['HELD', 'CAPTURED'].includes(h.state)) {
+        const cur = h.currency || 'IQD';
+        commByCurrency[cur] = (commByCurrency[cur] || 0) + (Number(h.amount_minor) || 0);
+      }
+    }
+    const pendingTopups = (db.topups || []).filter(t => t.status === 'PENDING').length;
+    return {
+      total_users: usersCount,
+      active_stores: activeStoresCount,
+      published_products: publishedProductsCount,
+      total_orders: allOrders.length,
+      cod_by_currency: codByCurrency,
+      commission_by_currency: commByCurrency,
+      pending_topups: pendingTopups,
+      stores: stores.map(s => ({
+        id: s.id,
+        slug: s.slug,
+        title: s.title,
+        status: s.status || 'ACTIVE',
+        frozen: Boolean(db.finance_accounts[s.id]?.frozen),
+        currency: db.store_settings[s.id]?.currency || 'IQD'
+      }))
+    };
+  }
+
+  function getSiteStats() {
+    return computeSiteStats(loadDb());
+  }
+
+  function getAllStores() {
+    const db = loadDb();
+    return Object.values(db.stores || {}).map(s => ({
+      id: s.id,
+      slug: s.slug,
+      title: s.title,
+      status: s.status || 'ACTIVE',
+      frozen: Boolean(db.finance_accounts[s.id]?.frozen),
+      currency: db.store_settings[s.id]?.currency || 'IQD'
+    }));
+  }
+
   window.BemoLocalWorkspace = Object.freeze({
     request,
     media,
@@ -2268,6 +2410,9 @@
     getPublicStore,
     getPublicStores,
     getPublicMedia,
-    getPublicStoreReviews
+    getPublicStoreReviews,
+    getPublicPlatformBanks,
+    getSiteStats,
+    getAllStores
   });
 })();

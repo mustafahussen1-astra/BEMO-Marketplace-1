@@ -81,7 +81,23 @@ window.BemoTopups = function(w, onUpdated) {
           const b = mine.banks.find(v => v.id === bank.value);
           if (b) {
             currency.value = b.currency;
-            instructions.innerHTML = `<strong>${text('المستفيد: ', 'Beneficiary: ')}</strong>${b.beneficiary} | <strong>${text('رقم الحساب: ', 'Account: ')}</strong>${b.account_number} <br><small>${b.instructions || ''}</small>`;
+            instructions.replaceChildren();
+            const addInfo = (lbl, val, ltr = false) => {
+              const s = node('strong', lbl);
+              const v = node('span', val);
+              if (ltr) { v.dir = 'ltr'; v.style.unicodeBidi = 'isolate'; }
+              instructions.append(s, v);
+            };
+            addInfo(text('المستفيد: ', 'Beneficiary: '), b.beneficiary || '—');
+            instructions.append(' | ');
+            addInfo(text('رقم الحساب: ', 'Account: '), b.account_number || '—', true);
+            if (b.iban) {
+              instructions.append(' | ');
+              addInfo(text('الآيبان IBAN: ', 'IBAN: '), b.iban, true);
+            }
+            if (b.instructions) {
+              instructions.append(node('br'), node('small', b.instructions));
+            }
           }
         };
         updateBankInfo();

@@ -19,6 +19,9 @@
       if (!access.admin) throw {code:'ADMIN_REQUIRED'};
       w.$('adminControls').hidden = false;
       await loadDirectory(request);
+      await loadSiteStats(request);
+      await loadTopupsQueue(request);
+      await loadBankAccounts(request);
       try {
         const feat = await request('bemo_admin_features', { operation: 'GET' });
         if (feat) fillFeatures(feat);
@@ -211,6 +214,314 @@ function draw(){
       drawTrackMatches(res.matches || []);
     });
   }
+  function formatCurrencyMap(mapObj, zeroLabel = '0') {
+    const entries = Object.entries(mapObj || {}).filter(([, val]) => Number(val) > 0);
+    if (!entries.length) return zeroLabel;
+    return entries.map(([cur, minor]) => window.BemoLive.money(minor, cur, w.lang())).join(' · ');
+  }
+
+  async function loadSiteStats(request) {
+    try {
+      const stats = await request('bemo_admin_site_stats', {});
+      if (!stats) return;
+      if (w.$('statUsers')) w.$('statUsers').textContent = stats.total_users ?? 0;
+      if (w.$('statStores')) w.$('statStores').textContent = stats.active_stores ?? 0;
+      if (w.$('statProducts')) w.$('statProducts').textContent = stats.published_products ?? 0;
+      if (w.$('statOrders')) w.$('statOrders').textContent = stats.total_orders ?? 0;
+      if (w.$('statCodVolume')) w.$('statCodVolume').textContent = formatCurrencyMap(stats.cod_by_currency, window.BemoLive.money(0, 'IQD', w.lang()));
+      if (w.$('statCommission')) w.$('statCommission').textContent = formatCurrencyMap(stats.commission_by_currency, window.BemoLive.money(0, 'IQD', w.lang()));
+      if (w.$('statPendingTopups')) w.$('statPendingTopups').textContent = stats.pending_topups ?? 0;
+      if (Array.isArray(stats.stores) && w.$('admBalStoreSelect')) {
+        const sel = w.$('admBalStoreSelect');
+        const prev = sel.value;
+        sel.replaceChildren();
+        for (const st of stats.stores) {
+          const flags = [st.frozen ? (w.lang() === 'ar' ? 'مجمد' : 'Frozen') : '', st.status === 'SUSPENDED' ? (w.lang() === 'ar' ? 'مخفي' : 'Hidden') : ''].filter(Boolean);
+          const suffix = flags.length ? ` [${flags.join('، ')}]` : '';
+          sel.add(new Option(`${st.title} (@${st.slug})${suffix}`, st.id));
+        }
+        if (prev && stats.stores.some(s => s.id === prev)) sel.value = prev;
+      }
+    } catch (_) {}
+  }
+
+  function initDirectBalanceHub() {
+    const actSel = w.$('admBalActionSelect');
+    const amtGroup = w.$('admBalAmountGroup');
+    const amtInput = w.$('admBalAmountInput');
+    const curSel = w.$('admBalCurrencySelect');
+    if (curSel && !curSel.options.length) {
+      for (const c of window.BemoLive.currencies) curSel.add(new Option(c, c));
+    }
+    const syncAmtVisibility = () => {
+      const isFreeze = actSel?.value === 'FREEZE' || actSel?.value === 'UNFREEZE';
+      if (amtGroup) amtGroup.style.display = isFreeze ? 'none' : 'grid';
+      if (amtInput) amtInput.required = !isFreeze;
+    };
+    actSel?.addEventListener('change', syncAmtVisibility);
+    syncAmtVisibility();
+
+    w.$('adminDirectBalanceForm')?.addEventListener('submit', e => {
+      e.preventDefault();
+      const storeId = w.$('admBalStoreSelect')?.value;
+      const action = actSel?.value;
+      const currency = curSel?.value || 'IQD';
+      const amtRaw = amtInput?.value?.trim() || '';
+      const amtVal = Number(amtRaw);
+      const reference = w.$('admBalRefInput')?.value?.trim() || 'ADM-MANUAL';
+      const reason = w.$('admBalReasonInput')?.value?.trim();
+      const isFreeze = action === 'FREEZE' || action === 'UNFREEZE';
+
+      if (!storeId) return;
+      if (!isFreeze && (!amtVal || amtVal <= 0)) {
+        window.alert(w.lang() === 'ar' ? 'يرجى إدخال مبلغ صحيح' : 'Enter a valid amount');
+        return;
+      }
+      if (!reason || reason.length < 3) {
+        window.alert(w.lang() === 'ar' ? 'يرجى إدخال سبب العملية (3 أحرف على الأقل)' : 'Enter a valid reason');
+        return;
+      }
+
+      w.run(async request => {
+        const payload = isFreeze ? {} : {
+          amount_minor: window.BemoLive.priceMinor(amtRaw, currency),
+          currency,
+          reference
+        };
+        await request('bemo_finance_admin_action', {
+          action,
+          store_id: storeId,
+          request_id: crypto.randomUUID(),
+          reason,
+          payload
+        });
+        if (w.$('admBalStatus')) {
+          w.$('admBalStatus').textContent = w.lang() === 'ar' ? '✓ تم تنفيذ العملية وتحديث الحساب فوراً!' : '✓ Balance operation completed!';
+          setTimeout(() => { if (w.$('admBalStatus')) w.$('admBalStatus').textContent = ''; }, 4500);
+        }
+        if (amtInput) amtInput.value = '';
+        if (w.$('admBalReasonInput')) w.$('admBalReasonInput').value = '';
+        await loadSiteStats(request);
+        await loadDirectory(request);
+      }, 'saving');
+    });
+  }
+
+  async function loadTopupsQueue(request) {
+    const listEl = w.$('adminTopupsList');
+    if (!listEl) return;
+    try {
+      const res = await request('bemo_topups', { operation: 'QUEUE' });
+      listEl.replaceChildren();
+      const rows = res?.rows || [];
+      if (!rows.length) {
+        listEl.append(el('p', w.lang() === 'ar' ? 'لا توجد طلبات تعبئة رصيد معلقة حالياً.' : 'No pending top-up requests.'));
+        return;
+      }
+      for (const r of rows) {
+        const card = el('div', null, 'account-card');
+        card.style.cssText = 'background:var(--bemo-surface);border:1px solid var(--bemo-border);border-radius:10px;padding:14px;display:grid;gap:8px;';
+
+        const topRow = el('div');
+        topRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;';
+        topRow.append(
+          el('strong', `🏬 @${r.store_slug || 'store'}${r.store_title ? ' (' + r.store_title + ')' : ''}`),
+          el('span', window.BemoLive.money(r.amount_minor, r.currency, w.lang()), 'order-id-bold')
+        );
+
+        const metaRow = el('p', `${w.lang() === 'ar' ? 'الحساب المستلم' : 'Receiving bank'}: ${r.bank_id} · ${w.lang() === 'ar' ? 'المرجع' : 'Ref'}: ${r.reference} · ${new Date(r.created_at).toLocaleString(w.lang())}`);
+        metaRow.style.cssText = 'margin:0;font-size:12px;color:var(--bemo-muted);';
+        card.append(topRow, metaRow);
+
+        if (r.note) {
+          const noteP = el('p', `${w.lang() === 'ar' ? 'ملاحظة التاجر' : 'Merchant note'}: "${r.note}"`);
+          noteP.style.cssText = 'margin:0;font-size:12px;font-style:italic;';
+          card.append(noteP);
+        }
+
+        if (r.receipt_path) {
+          const proofWrap = el('div');
+          proofWrap.style.cssText = 'display:flex;align-items:center;gap:10px;background:var(--bemo-surface-secondary);padding:8px 12px;border-radius:8px;border:1px dashed var(--bemo-border);';
+          let imgSrc = r.receipt_path;
+          if (!imgSrc.startsWith('data:') && !imgSrc.startsWith('http')) {
+            imgSrc = window.BemoLocalWorkspace?.getPublicMedia(r.receipt_path) || r.receipt_path;
+          }
+          if (imgSrc.startsWith('data:') || imgSrc.startsWith('http')) {
+            const img = el('img');
+            img.src = imgSrc;
+            img.alt = w.lang() === 'ar' ? 'وصل التحويل البنكي' : 'Bank transfer receipt';
+            img.style.cssText = 'width:64px;height:64px;object-fit:cover;border-radius:6px;cursor:pointer;border:1px solid var(--bemo-border);';
+            img.title = w.lang() === 'ar' ? 'انقر لتكبير الوصل' : 'Click to enlarge receipt';
+            img.onclick = () => {
+              const win = window.open('');
+              if (win) {
+                win.document.title = 'Receipt Preview';
+                win.document.body.style.cssText = 'margin:0;background:#111;display:flex;align-items:center;justify-content:center;height:100vh;';
+                const full = win.document.createElement('img');
+                full.src = imgSrc;
+                full.style.cssText = 'max-width:95vw;max-height:95vh;border-radius:8px;';
+                win.document.body.append(full);
+              }
+            };
+            proofWrap.append(img);
+          }
+          proofWrap.append(el('span', w.lang() === 'ar' ? '📄 وصل التحويل البنكي المرفوع من التاجر (انقر على الصورة للتكبير)' : 'Uploaded bank transfer receipt (click to enlarge)'));
+          card.append(proofWrap);
+        }
+
+        const actions = el('div');
+        actions.style.cssText = 'display:flex;gap:8px;margin-top:4px;flex-wrap:wrap;';
+        actions.append(
+          button(w.lang() === 'ar' ? '✅ اعتماد وإضافة الرصيد' : 'Approve & Credit', () => {
+            const promptText = w.lang() === 'ar' ? 'ملاحظة التدقيق والاعتماد الإداري:' : 'Audit note:';
+            const reason = window.prompt(promptText, w.lang() === 'ar' ? 'تم التحقق من الوصل البنكي واعتماد الشحن' : 'Verified and approved')?.trim();
+            if (!reason) return;
+            w.run(async req => {
+              await req('bemo_topups', { operation: 'APPROVE', input: { id: r.id, reason } });
+              await loadTopupsQueue(req);
+              await loadSiteStats(req);
+              await loadDirectory(req);
+            }, 'saving');
+          }),
+          button(w.lang() === 'ar' ? '❌ رفض الطلب' : 'Reject', () => {
+            const promptText = w.lang() === 'ar' ? 'سبب الرفض المسجل للتاجر:' : 'Rejection reason:';
+            const reason = window.prompt(promptText, w.lang() === 'ar' ? 'الوصل البنكي غير واضح أو غير مطابق' : 'Receipt invalid')?.trim();
+            if (!reason) return;
+            w.run(async req => {
+              await req('bemo_topups', { operation: 'REJECT', input: { id: r.id, reason } });
+              await loadTopupsQueue(req);
+              await loadSiteStats(req);
+            }, 'saving');
+          })
+        );
+
+        card.append(actions);
+        listEl.append(card);
+      }
+    } catch (_) {}
+  }
+
+  async function loadBankAccounts(request) {
+    const listEl = w.$('adminBanksList');
+    const formEl = w.$('adminBankForm');
+    const curSel = w.$('bankFormCurrency');
+    if (curSel && !curSel.options.length) {
+      for (const c of window.BemoLive.currencies) curSel.add(new Option(c, c));
+    }
+    if (!listEl) return;
+    try {
+      const res = await request('bemo_admin_platform_banks', { operation: 'LIST' });
+      const banks = res?.banks || [];
+      listEl.replaceChildren();
+      if (!banks.length) {
+        listEl.append(el('p', w.lang() === 'ar' ? 'لا توجد حسابات بنكية مضافة حالياً.' : 'No bank accounts found.'));
+        return;
+      }
+      for (const b of banks) {
+        const card = el('div', null, 'account-card');
+        card.style.cssText = 'background:var(--bemo-surface);border:1px solid var(--bemo-border);border-radius:10px;padding:14px;display:grid;gap:6px;';
+
+        const head = el('div');
+        head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;';
+        head.append(
+          el('strong', `🏦 ${b.bank} (${b.currency})`),
+          el('span', b.beneficiary || '', 'field-help')
+        );
+
+        const details = el('div');
+        details.style.cssText = 'font-size:12px;display:grid;gap:4px;';
+        const acctLine = el('div');
+        acctLine.append(el('strong', (w.lang() === 'ar' ? 'رقم الحساب: ' : 'Account #: ')));
+        const acctCode = el('code', b.account_number);
+        acctCode.dir = 'ltr';
+        acctCode.style.cssText = 'background:var(--bemo-surface-secondary);padding:2px 6px;border-radius:4px;';
+        acctLine.append(acctCode);
+        details.append(acctLine);
+
+        if (b.iban) {
+          const ibanLine = el('div');
+          ibanLine.append(el('strong', (w.lang() === 'ar' ? 'الآيبان IBAN: ' : 'IBAN: ')));
+          const ibanCode = el('code', b.iban);
+          ibanCode.dir = 'ltr';
+          ibanCode.style.cssText = 'background:var(--bemo-surface-secondary);padding:2px 6px;border-radius:4px;';
+          ibanLine.append(ibanCode);
+          details.append(ibanLine);
+        }
+        if (b.instructions) {
+          const instLine = el('div');
+          instLine.append(el('strong', (w.lang() === 'ar' ? 'تعليمات التحويل: ' : 'Instructions: ')), el('em', b.instructions));
+          details.append(instLine);
+        }
+
+        const acts = el('div');
+        acts.style.cssText = 'display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;';
+        acts.append(
+          button(w.lang() === 'ar' ? '✏️ تعديل الحساب' : 'Edit account', () => {
+            if (formEl) {
+              formEl.hidden = false;
+              if (w.$('bankFormHeading')) w.$('bankFormHeading').textContent = w.lang() === 'ar' ? 'تعديل الحساب البنكي للمنصة' : 'Edit platform bank account';
+              w.$('bankFormId').value = b.id;
+              w.$('bankFormName').value = b.bank;
+              w.$('bankFormCurrency').value = b.currency;
+              w.$('bankFormBeneficiary').value = b.beneficiary || '';
+              w.$('bankFormAccountNumber').value = b.account_number;
+              w.$('bankFormIban').value = b.iban || b.account_number;
+              w.$('bankFormInstructions').value = b.instructions || '';
+              formEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+          }),
+          button(w.lang() === 'ar' ? '🗑️ حذف' : 'Delete', () => {
+            if (!window.confirm(w.lang() === 'ar' ? `هل أنت متأكد من حذف الحساب البنكي "${b.bank}"؟` : `Delete "${b.bank}"?`)) return;
+            w.run(async req => {
+              await req('bemo_admin_platform_banks', { operation: 'DELETE', input: { id: b.id } });
+              await loadBankAccounts(req);
+            }, 'saving');
+          })
+        );
+
+        card.append(head, details, acts);
+        listEl.append(card);
+      }
+    } catch (_) {}
+  }
+
+  function initBankAccountsHub() {
+    const formEl = w.$('adminBankForm');
+    w.$('addNewBankBtn')?.addEventListener('click', () => {
+      if (formEl) {
+        formEl.hidden = false;
+        formEl.reset();
+        if (w.$('bankFormHeading')) w.$('bankFormHeading').textContent = w.lang() === 'ar' ? 'إضافة حساب بنكي جديد للمنصة' : 'Add new platform bank account';
+        w.$('bankFormId').value = '';
+        formEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+    w.$('cancelBankFormBtn')?.addEventListener('click', () => {
+      if (formEl) formEl.hidden = true;
+    });
+    formEl?.addEventListener('submit', e => {
+      e.preventDefault();
+      const id = w.$('bankFormId')?.value?.trim() || null;
+      const bank = w.$('bankFormName')?.value?.trim();
+      const currency = w.$('bankFormCurrency')?.value;
+      const beneficiary = w.$('bankFormBeneficiary')?.value?.trim();
+      const account_number = w.$('bankFormAccountNumber')?.value?.trim();
+      const iban = w.$('bankFormIban')?.value?.trim() || account_number;
+      const instructions = w.$('bankFormInstructions')?.value?.trim() || '';
+
+      w.run(async req => {
+        await req('bemo_admin_platform_banks', {
+          operation: 'SAVE',
+          input: { id, bank, currency, beneficiary, account_number, iban, instructions }
+        });
+        if (formEl) formEl.hidden = true;
+        await loadBankAccounts(req);
+      }, 'saving');
+    });
+  }
+
+  w.$('refreshStatsBtn')?.addEventListener('click', () => w.run(loadSiteStats));
+  w.$('refreshTopupsBtn')?.addEventListener('click', () => w.run(loadTopupsQueue));
   w.$('adminTrackForm')?.addEventListener('submit', e => {
     e.preventDefault();
     const val = w.$('adminTrackInput')?.value?.trim();
@@ -233,6 +544,8 @@ function draw(){
       await loadDirectory(request);
     }, 'saving');
   });
+  initDirectBalanceHub();
+  initBankAccountsHub();
   initOperationsHub();
   w.start();
 })();

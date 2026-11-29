@@ -67,19 +67,22 @@
 
       <!-- Header Shortcuts -->
       <nav class="header-actions">
-        <a href="search.html" class="header-action-btn">
-          <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M3 8h18l-2-5H5L3 8Zm1 0v13h16V8"/></svg>
-          <span>تسوق</span>
+        <a href="index.html" class="header-action-btn">
+          <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.8" fill="none"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          <span data-t="homeLink">الرئيسية</span>
         </a>
-        <a href="orders.html?view=buyer" class="header-action-btn" data-route="orders.html" data-t="orders">
-          <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.8" fill="none"><path d="m3 7 9-5 9 5v11l-9 5-9-5V7Zm0 0 9 5 9-5M12 12v11"/></svg>
-          <span>الطلبات</span>
+        <a href="market.html" class="header-action-btn cart-btn" style="color:#FF5000;">
+          <div class="action-icon-wrap">
+            <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M5 7h14l1 14H4L5 7Z"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/></svg>
+            <span class="action-badge cart-count" id="headerCartCount">0</span>
+          </div>
+          <span data-t="cartOrdersNav">السلة والطلبات</span>
         </a>
-        <a href="seller.html" class="header-action-btn" data-t="sellerCenter">
+        <a href="seller.html" class="header-action-btn">
           <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.8" fill="none"><path d="m3 9 2-6h14l2 6M4 13v8h16v-8M9 21v-7h6v7"/></svg>
           <span data-t="sellerCenter">المتجر</span>
         </a>
-        <a href="account.html" class="header-action-btn" data-route="account.html" data-t="account">
+        <a href="account.html" class="header-action-btn">
           <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.8" fill="none"><circle cx="12" cy="8" r="4"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg>
           <span data-t="account">حسابي</span>
         </a>
@@ -88,13 +91,12 @@
   </header>
 
   <main class="container buyer-center-main" id="main">
-    <nav class="market-view-nav" style="margin:0 0 16px;padding:0;gap:8px;display:flex;flex-wrap:wrap;align-items:center;" aria-label="مركز المشتري">
-      <a href="search.html" class="tab-btn" style="padding:8px 16px;border-radius:10px;font-size:13px;font-weight:700;border:1px solid var(--bemo-border);background:var(--bemo-surface);color:var(--bemo-text);text-decoration:none;">🛍️ تسوق المنتجات</a>
-      <a href="market.html?view=cart" class="tab-btn active" aria-current="page" style="padding:8px 16px;border-radius:10px;font-size:13px;font-weight:700;background:#FF5000;color:#fff;text-decoration:none;">🛒 السلة وإتمام الطلب</a>
-      <a href="orders.html?view=buyer" class="tab-btn" style="padding:8px 16px;border-radius:10px;font-size:13px;font-weight:700;border:1px solid var(--bemo-border);background:var(--bemo-surface);color:var(--bemo-text);text-decoration:none;">📦 طلباتي ومتابعة الشحن</a>
+    <nav class="market-view-nav" style="margin:0 0 18px;padding:0;gap:10px;display:flex;flex-wrap:wrap;align-items:center;" aria-label="مركز المشتري">
+      <button type="button" id="tabCartBtn" data-market-tab="cart" class="tab-btn active" aria-current="page" style="padding:10px 20px;border-radius:12px;font-size:14px;font-weight:800;border:none;background:#FF5000;color:#fff;cursor:pointer;">🛒 سلة التسوق وإتمام الطلب</button>
+      <button type="button" id="tabOrdersBtn" data-market-tab="orders" class="tab-btn" aria-current="false" style="padding:10px 20px;border-radius:12px;font-size:14px;font-weight:800;border:1px solid var(--bemo-border);background:var(--bemo-surface);color:var(--bemo-text);cursor:pointer;">📦 طلباتي ومتابعة الشحن</button>
     </nav>
     <!-- Breadcrumbs & Step Wizard Bar -->
-    <div class="buyer-wizard-strip">
+    <div id="cartWizardStrip" class="buyer-wizard-strip">
       <div class="buyer-kicker-title">
         <span class="section-kicker" data-t="kicker">مركز المشتري BEMO</span>
         <h1 id="pageTitle" data-t="cartView">سلة التسوق وإتمام الطلب</h1>
@@ -158,13 +160,13 @@
           <div class="step-line active"></div>
           <div class="step-point active">
             <div class="circle-icon">⏳</div>
-            <strong class="point-label">قبول المتجر</strong>
-            <span class="point-time">قيد المراجعة</span>
+            <strong class="point-label">مراجعة وتجهيز</strong>
+            <span class="point-time">قيد المعالجة</span>
           </div>
           <div class="step-line"></div>
           <div class="step-point">
             <div class="circle-icon">📦</div>
-            <strong class="point-label">قيد التجهيز</strong>
+            <strong class="point-label">التغليف والتسليم</strong>
             <span class="point-time">—</span>
           </div>
           <div class="step-line"></div>
@@ -185,10 +187,45 @@
       <!-- Actions -->
       <div class="success-actions-row">
         <button type="button" id="printInstantSummaryBtn" class="secondary-button" style="border-color:#FF5000;color:#FF5000;font-weight:700;">📄 عرض وطباعة ملخص الطلب</button>
-        <a class="primary-button" data-route="orders.html" href="orders.html?view=buyer" data-t="trackOrders">متابعة في قائمة الطلبات ➔</a>
-        <a class="secondary-button" href="search.html" data-t="keepShopping">متابعة التسوق في BEMO</a>
+        <button type="button" id="goToMyOrdersTabBtn" class="primary-button" data-t="trackOrders" style="cursor:pointer;">📦 متابعة في قائمة طلباتي ➔</button>
+        <a class="secondary-button" href="index.html" data-t="keepShopping">العودة للرئيسية</a>
       </div>
       <div id="instantOrderSummary" hidden style="margin-top:16px;text-align:start;background:var(--bemo-surface);border:1px solid var(--bemo-border);border-radius:12px;padding:18px;"></div>
+    </section>
+
+    <!-- Unified Buyer Orders Section (Same Place as Cart) -->
+    <section id="buyerOrdersSection" hidden style="gap:18px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--bemo-border);">
+        <div>
+          <span class="section-kicker" style="color:#FF5000;font-size:11px;font-weight:700;display:block;">مركز المشتري الموحد</span>
+          <h2 id="myOrdersHeading" style="font-size:22px;font-weight:800;margin:4px 0 0;color:var(--bemo-text);">📦 طلباتي ومشترياتي</h2>
+          <p id="myOrdersSub" style="font-size:13px;color:var(--bemo-muted);margin:4px 0 0;">تابع كل طلب على حدة، واضغط "تتبع تفاصيل الطلب" لاستعراض مراحل التجهيز والقبول والوصولات.</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <a href="contact.html?type=PROBLEM_REPORT" class="secondary-button" style="padding:8px 14px;font-size:12px;border-radius:8px;text-decoration:none;">🎧 دعم وشكاوى</a>
+          <button type="button" id="refreshBuyerOrdersBtn" class="secondary-button" style="padding:8px 14px;font-size:12px;border-radius:8px;cursor:pointer;">🔄 تحديث الطلبات</button>
+        </div>
+      </div>
+
+      <div id="buyerOrdersGuestBanner" hidden style="background:var(--bemo-surface);border:1px solid var(--bemo-border);border-radius:12px;padding:24px;text-align:center;">
+        <div style="font-size:36px;margin-bottom:8px;">🔐</div>
+        <strong style="font-size:16px;display:block;margin-bottom:6px;color:var(--bemo-text);">سجّل الدخول لمزامنة ومتابعة كافة طلباتك</strong>
+        <p style="font-size:13px;color:var(--bemo-muted);margin:0 0 14px;">يمكنك الدخول بحسابك أو Gmail لاستعراض سجل مشترياتك الرسمي وتقييم البائعين.</p>
+        <a href="account.html" class="primary-button" style="background:#FF5000;color:#fff;padding:8px 20px;border-radius:8px;font-weight:700;text-decoration:none;">تسجيل الدخول / فتح حساب</a>
+      </div>
+
+      <!-- Selected Order Detailed Tracking Drawer / Panel -->
+      <article id="buyerOrderTrackPanel" hidden style="background:var(--bemo-surface);border:2px solid #FF5000;border-radius:14px;padding:20px;gap:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--bemo-border);padding-bottom:12px;">
+          <h3 id="buyerTrackTitle" style="font-size:18px;font-weight:800;margin:0;color:var(--bemo-text);">تفاصيل وتتبع الطلب</h3>
+          <button type="button" id="closeBuyerTrackBtn" class="secondary-button" style="padding:6px 14px;font-size:12px;border-radius:8px;cursor:pointer;">✕ إغلاق التتبع</button>
+        </div>
+        <div id="buyerTrackBody" style="display:grid;gap:12px;"></div>
+        <div id="buyerTrackReceiptArea"></div>
+      </article>
+
+      <!-- Buyer Orders Cards List -->
+      <div id="buyerOrdersRows" style="display:grid;gap:14px;margin-top:16px;"></div>
     </section>
 
     <!-- Main Buyer Center Two-Column Layout (Cart & Checkout) -->
@@ -390,6 +427,10 @@
   <script src="catalog.js"></script>
   <script src="catalog-filters.js"></script>
   <script src="checkout-addresses.js"></script>
+  <script src="vendor/qrcode.js"></script>
+  <script src="vendor/jsbarcode.js"></script>
+  <script src="vendor/html2pdf.js"></script>
+  <script src="receipt.js"></script>
   <script src="market-page.js"></script>
 </body>
 </html>

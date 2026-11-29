@@ -19,6 +19,7 @@
     saved: ['المفضلة', 'Saved'],
     orders: ['الطلبات', 'Orders'],
     cart: ['السلة', 'Cart'],
+    cartOrders: ['السلة والطلبات', 'Cart & Orders'],
     home: ['الرئيسية', 'Home'],
     shop: ['تصفح المنتجات', 'Shop'],
     title: ['تفاصيل المنتج', 'Product Details'],

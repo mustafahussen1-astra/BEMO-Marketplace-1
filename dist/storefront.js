@@ -20,6 +20,7 @@
     saved: ['المفضلة', 'Saved'],
     orders: ['الطلبات', 'Orders'],
     cart: ['السلة', 'Cart'],
+    cartOrders: ['السلة والطلبات', 'Cart & Orders'],
     allCategories: ['كل التصنيفات', 'All Categories'],
     electronics: ['الإلكترونيات', 'Electronics'],
     fashion: ['الأزياء', 'Fashion'],

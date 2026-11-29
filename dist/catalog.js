@@ -257,7 +257,7 @@ window.BEMO_CATALOG = [
     soldCount: "12.4k",
     shipping: "Free shipping • COD",
     shippingAr: "شحن مجاني • دفع عند الاستلام",
-    image: "https://images.unsplash.com/photo-1580481077195-c328a37db71a?auto=format&fit=crop&w=600&q=85",
+    image: "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Crect width='400' height='400' fill='%23f1f5f9'/%3E%3Crect x='135' y='65' width='130' height='140' rx='26' fill='%231e293b'/%3E%3Crect x='150' y='80' width='100' height='110' rx='18' fill='%23334155'/%3E%3Crect x='120' y='215' width='160' height='30' rx='12' fill='%230f172a'/%3E%3Crect x='105' y='155' width='18' height='68' rx='8' fill='%23475569'/%3E%3Crect x='277' y='155' width='18' height='68' rx='8' fill='%23475569'/%3E%3Crect x='190' y='245' width='20' height='65' fill='%23475569'/%3E%3Cpath d='M120 325h160l-14-18H134z' fill='%231e293b'/%3E%3Ccircle cx='125' cy='335' r='11' fill='%230f172a'/%3E%3Ccircle cx='200' cy='335' r='11' fill='%230f172a'/%3E%3Ccircle cx='275' cy='335' r='11' fill='%230f172a'/%3E%3C/svg%3E",
     description: "Ergonomic high-back desk chair with adaptive lumbar cushion, adjustable 3D armrests, and recline lock.",
     descriptionAr: "كرسي مكتبي مريح ذو ظهر شبكي عالي وداعم ديناميكي للفقرات، مساند ذراع قابلة للتعديل وقاعدة هيدروليكية متينة.",
     color: "Black",

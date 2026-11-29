@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="account.css">
   <link rel="stylesheet" href="bemo-ui.css">
   <link rel="stylesheet" href="workspace.css">
+  <script src="bemo-ui.js" defer></script>
   <script defer src="action-feedback.js"></script>
   <!-- PWA Meta and Web App Tags -->
   <link rel="manifest" href="manifest.json">
@@ -47,31 +48,83 @@
           <span class="brand-sub">Admin Console</span>
         </div>
       </a>
+      <nav class="header-actions">
+        <a href="index.html" class="header-action-btn">
+          <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.8" fill="none"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          <span>الرئيسية</span>
+        </a>
+        <a href="balance.html" class="header-action-btn">
+          <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.8" fill="none"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+          <span>المالية</span>
+        </a>
+        <a href="account.html" class="header-action-btn">
+          <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="1.8" fill="none"><circle cx="12" cy="8" r="4"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg>
+          <span>حسابي</span>
+        </a>
+      </nav>
     </div>
   </header>
 
   <!-- Main Container -->
   <main class="container" style="max-width: 1000px; margin: 30px auto; padding: 0 16px 60px;">
-    <div style="margin-bottom:20px;padding-bottom:12px;border-bottom:1px solid #E2E8F0;">
+    <div style="margin-bottom:20px;padding-bottom:12px;border-bottom:1px solid var(--bemo-border,#E2E8F0);">
       <span class="section-kicker" style="color:#DC2626;font-size:11px;font-weight:700;">لوحة التحكم الإدارية</span>
-      <h1 data-t="title" style="font-size:24px;font-weight:800;margin:4px 0 0;color:#0F172A;">مركز إدارة المنصة</h1>
+      <h1 data-t="title" style="font-size:24px;font-weight:800;margin:4px 0 0;color:var(--bemo-text,#0F172A);">مركز إدارة المنصة</h1>
     </div>
 
     <p id="status" role="status" class="bemo-live-status"></p>
     <div id="error" role="alert" class="message error-message" hidden style="margin-bottom:16px;"></div>
 
-    <section id="gate" class="account-card" style="text-align:center;padding:32px;background:#FFF;border:1px solid #E2E8F0;border-radius:12px;">
-      <h2 style="font-size:18px;font-weight:800;margin-bottom:8px;">يلزم تسجيل الدخول بصلاحيات إدارة</h2>
+    <section id="gate" class="account-card" style="text-align:center;padding:32px;background:var(--bemo-surface,#FFF);border:1px solid var(--bemo-border,#E2E8F0);border-radius:12px;">
+      <h2 style="font-size:18px;font-weight:800;margin-bottom:8px;color:var(--bemo-text,#0F172A);">يلزم تسجيل الدخول بصلاحيات إدارة</h2>
       <a data-route="account.html" href="account.html" data-t="signin" class="primary-button" style="background:#0F1E36;padding:8px 20px;border-radius:6px;text-decoration:none;">تسجيل الدخول</a>
     </section>
 
     <div id="workspace" hidden>
-      <section id="adminControls" class="account-card" hidden style="background:#FFF;border:1px solid #E2E8F0;border-radius:12px;padding:24px;">
-        <nav style="display:flex;gap:12px;margin-bottom:20px;padding-bottom:12px;border-bottom:1px solid #F1F5F9;">
+      <section id="adminControls" class="account-card" hidden style="background:var(--bemo-surface,#FFF);border:1px solid var(--bemo-border,#E2E8F0);border-radius:12px;padding:24px;">
+        <nav style="display:flex;gap:12px;margin-bottom:20px;padding-bottom:12px;border-bottom:1px solid var(--bemo-border,#F1F5F9);">
           <a data-route="balance.html" href="balance.html" data-t="finance" style="color:#2563EB;font-weight:700;text-decoration:none;">المالية والشحن اليدوي ➔</a>
           <span>·</span>
           <a id="supportLink" data-t="support" style="color:#2563EB;font-weight:700;text-decoration:none;">حالات الدعم والشكاوى ➔</a>
         </nav>
+
+        <!-- 1. Real-time Site Overview & Analytics Strip -->
+        <section id="adminStatsHub" style="background:var(--bemo-surface-secondary,#F8FAFC);border:1px solid var(--bemo-border,#E2E8F0);border-radius:12px;padding:20px;margin-bottom:22px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
+            <h2 style="font-size:16px;font-weight:800;margin:0;color:var(--bemo-text);">📊 إحصائيات ونشاط المنصة الشاملة</h2>
+            <button type="button" id="refreshStatsBtn" class="secondary-button" style="padding:4px 12px;font-size:12px;border-radius:6px;cursor:pointer;">🔄 تحديث الإحصائيات</button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;">
+            <div class="stat-card" style="background:var(--bemo-surface,#fff);border:1px solid var(--bemo-border);border-radius:10px;padding:14px;text-align:center;">
+              <span style="font-size:11px;color:var(--bemo-muted);display:block;font-weight:700;">المستخدمون</span>
+              <strong id="statUsers" style="font-size:22px;color:var(--bemo-text);font-weight:800;">—</strong>
+            </div>
+            <div class="stat-card" style="background:var(--bemo-surface,#fff);border:1px solid var(--bemo-border);border-radius:10px;padding:14px;text-align:center;">
+              <span style="font-size:11px;color:var(--bemo-muted);display:block;font-weight:700;">المتاجر النشطة</span>
+              <strong id="statStores" style="font-size:22px;color:#2563EB;font-weight:800;">—</strong>
+            </div>
+            <div class="stat-card" style="background:var(--bemo-surface,#fff);border:1px solid var(--bemo-border);border-radius:10px;padding:14px;text-align:center;">
+              <span style="font-size:11px;color:var(--bemo-muted);display:block;font-weight:700;">المنتجات المعروضة</span>
+              <strong id="statProducts" style="font-size:22px;color:#059669;font-weight:800;">—</strong>
+            </div>
+            <div class="stat-card" style="background:var(--bemo-surface,#fff);border:1px solid var(--bemo-border);border-radius:10px;padding:14px;text-align:center;">
+              <span style="font-size:11px;color:var(--bemo-muted);display:block;font-weight:700;">إجمالي الطلبات</span>
+              <strong id="statOrders" style="font-size:22px;color:#FF5000;font-weight:800;">—</strong>
+            </div>
+            <div class="stat-card" style="background:var(--bemo-surface,#fff);border:1px solid var(--bemo-border);border-radius:10px;padding:14px;text-align:center;">
+              <span style="font-size:11px;color:var(--bemo-muted);display:block;font-weight:700;">مبيعات الدفع عند الاستلام</span>
+              <strong id="statCodVolume" dir="auto" style="font-size:14px;line-height:1.5;color:var(--bemo-text);font-weight:800;display:block;margin-top:4px;">—</strong>
+            </div>
+            <div class="stat-card" style="background:var(--bemo-surface,#fff);border:1px solid var(--bemo-border);border-radius:10px;padding:14px;text-align:center;">
+              <span style="font-size:11px;color:var(--bemo-muted);display:block;font-weight:700;">عمولات المنصة</span>
+              <strong id="statCommission" dir="auto" style="font-size:14px;line-height:1.5;color:#D97706;font-weight:800;display:block;margin-top:4px;">—</strong>
+            </div>
+            <div class="stat-card" style="background:var(--bemo-surface,#fff);border:1px solid var(--bemo-border);border-radius:10px;padding:14px;text-align:center;">
+              <span style="font-size:11px;color:var(--bemo-muted);display:block;font-weight:700;">شحن معلق للتدقيق</span>
+              <strong id="statPendingTopups" style="font-size:22px;color:#DC2626;font-weight:800;">—</strong>
+            </div>
+          </div>
+        </section>
 
         <!-- Platform Feature Controls & Commission Hub -->
         <section id="adminFeaturesHub" style="background:var(--bemo-surface-secondary,#F8FAFC);border:1px solid var(--bemo-border,#E2E8F0);border-radius:10px;padding:16px;margin-bottom:22px;">
@@ -108,14 +161,125 @@
           <div id="adminTrackResults" style="display:grid;gap:12px;"></div>
         </section>
 
+        <!-- 2. Direct Balance & Freeze Control Panel -->
+        <section id="adminDirectBalanceHub" style="background:var(--bemo-surface-secondary,#F8FAFC);border:1px solid var(--bemo-border,#E2E8F0);border-radius:12px;padding:20px;margin-bottom:22px;">
+          <h2 style="font-size:16px;font-weight:800;margin:0 0 6px;color:var(--bemo-text);">⚖️ إدارة الرصيد المباشرة وتجميد المتاجر</h2>
+          <p style="font-size:12px;color:var(--bemo-muted);margin:0 0 14px;">إضافة رصيد مباشر للتاجر، خصم رصيد، أو تجميد حساب الرصيد لمنع قبول الطلبات وفك التجميد مع توثيق السجل.</p>
+          <form id="adminDirectBalanceForm" style="display:grid;gap:12px;">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;">
+              <label style="display:grid;gap:4px;font-size:12px;font-weight:700;">
+                <span>اختر المتجر المستهدف:</span>
+                <select id="admBalStoreSelect" required style="padding:8px;border:1px solid var(--bemo-border);border-radius:6px;background:var(--bemo-surface);"></select>
+              </label>
+              <label style="display:grid;gap:4px;font-size:12px;font-weight:700;">
+                <span>نوع العملية:</span>
+                <select id="admBalActionSelect" required style="padding:8px;border:1px solid var(--bemo-border);border-radius:6px;background:var(--bemo-surface);">
+                  <option value="CREDIT">➕ إضافة رصيد للتاجر (Credit)</option>
+                  <option value="ADJUST_DOWN">➖ خصم / تسوية رصيد (Adjust Down)</option>
+                  <option value="FREEZE">❄️ تجميد حساب الرصيد (Freeze Account)</option>
+                  <option value="UNFREEZE">🔓 فك تجميد حساب الرصيد (Unfreeze)</option>
+                </select>
+              </label>
+              <div id="admBalAmountGroup" style="display:grid;grid-template-columns:1fr 100px;gap:8px;">
+                <label style="display:grid;gap:4px;font-size:12px;font-weight:700;">
+                  <span>المبلغ:</span>
+                  <input type="number" id="admBalAmountInput" min="1" step="any" placeholder="المبلغ..." style="padding:8px;border:1px solid var(--bemo-border);border-radius:6px;">
+                </label>
+                <label style="display:grid;gap:4px;font-size:12px;font-weight:700;">
+                  <span>العملة:</span>
+                  <select id="admBalCurrencySelect" style="padding:8px;border:1px solid var(--bemo-border);border-radius:6px;background:var(--bemo-surface);"></select>
+                </label>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+              <label style="display:grid;gap:4px;font-size:12px;font-weight:700;">
+                <span>الرقم المرجعي / رمز العملية:</span>
+                <input id="admBalRefInput" placeholder="مثال: ADM-TOPUP-9923" value="ADM-MANUAL" style="padding:8px;border:1px solid var(--bemo-border);border-radius:6px;">
+              </label>
+              <label style="display:grid;gap:4px;font-size:12px;font-weight:700;">
+                <span>السبب الإداري للعملية (للتدقيق):</span>
+                <input id="admBalReasonInput" required minlength="3" placeholder="اكتب سبب العملية بدقة..." style="padding:8px;border:1px solid var(--bemo-border);border-radius:6px;">
+              </label>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:4px;">
+              <button type="submit" class="primary-button" style="background:#0F1E36;color:#fff;padding:8px 20px;border-radius:8px;font-size:13px;font-weight:700;">تنفيذ وتحديث الحساب فوراً</button>
+              <span id="admBalStatus" role="status" style="font-size:12px;font-weight:700;color:#15803D;"></span>
+            </div>
+          </form>
+        </section>
+
+        <!-- 3. Pending Top-Up Receipts Queue -->
+        <section id="adminTopupsQueueHub" style="background:var(--bemo-surface-secondary,#F8FAFC);border:1px solid var(--bemo-border,#E2E8F0);border-radius:12px;padding:20px;margin-bottom:22px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+            <div>
+              <h2 style="font-size:16px;font-weight:800;margin:0;color:var(--bemo-text);">📥 وصولات وإشعارات شحن الرصيد المعلقة</h2>
+              <p style="font-size:12px;color:var(--bemo-muted);margin:4px 0 0;">استعراض وصولات التحويل البنكي المرفوعة من التجار واعتماد الشحن أو رفضه.</p>
+            </div>
+            <button type="button" id="refreshTopupsBtn" class="secondary-button" style="padding:4px 12px;font-size:12px;border-radius:6px;cursor:pointer;">🔄 تحديث طابور الشحن</button>
+          </div>
+          <div id="adminTopupsList" style="display:grid;gap:12px;font-size:13px;"></div>
+        </section>
+
+        <!-- 4. Platform Receiving Bank Accounts CMS -->
+        <section id="adminBankAccountsHub" style="background:var(--bemo-surface-secondary,#F8FAFC);border:1px solid var(--bemo-border,#E2E8F0);border-radius:12px;padding:20px;margin-bottom:22px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+            <div>
+              <h2 style="font-size:16px;font-weight:800;margin:0;color:var(--bemo-text);">🏦 الحسابات البنكية ومحافظ الاستلام للمنصة</h2>
+              <p style="font-size:12px;color:var(--bemo-muted);margin:4px 0 0;">إدارة أرقام الحسابات، الآيبان IBAN، والمحافظ التي تظهر للتجار عند طلب شحن الرصيد.</p>
+            </div>
+            <button type="button" id="addNewBankBtn" class="primary-button" style="background:#059669;color:#fff;padding:6px 14px;border-radius:8px;font-size:12px;font-weight:700;">➕ إضافة حساب بنكي جديد</button>
+          </div>
+
+          <!-- Add / Edit Bank Form (Collapsible) -->
+          <form id="adminBankForm" hidden style="background:var(--bemo-surface);border:1px solid var(--bemo-border);border-radius:10px;padding:16px;margin-bottom:16px;display:grid;gap:10px;">
+            <input type="hidden" id="bankFormId">
+            <h3 id="bankFormHeading" style="font-size:14px;font-weight:800;margin:0 0 6px;">إضافة حساب بنكي جديد للمنصة</h3>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
+              <label style="display:grid;gap:4px;font-size:12px;font-weight:700;">
+                <span>اسم البنك أو المحفظة: *</span>
+                <input id="bankFormName" required placeholder="مثال: مصرف بغداد / زين كاش" style="padding:8px;border:1px solid var(--bemo-border);border-radius:6px;">
+              </label>
+              <label style="display:grid;gap:4px;font-size:12px;font-weight:700;">
+                <span>العملة: *</span>
+                <select id="bankFormCurrency" style="padding:8px;border:1px solid var(--bemo-border);border-radius:6px;background:var(--bemo-surface);"></select>
+              </label>
+              <label style="display:grid;gap:4px;font-size:12px;font-weight:700;">
+                <span>اسم المستفيد / صاحب الحساب: *</span>
+                <input id="bankFormBeneficiary" required placeholder="مثال: منصة BEMO للتجارة" style="padding:8px;border:1px solid var(--bemo-border);border-radius:6px;">
+              </label>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
+              <label style="display:grid;gap:4px;font-size:12px;font-weight:700;">
+                <span>رقم الحساب: *</span>
+                <input id="bankFormAccountNumber" required dir="ltr" placeholder="رقم الحساب..." style="padding:8px;border:1px solid var(--bemo-border);border-radius:6px;">
+              </label>
+              <label style="display:grid;gap:4px;font-size:12px;font-weight:700;">
+                <span>رقم الآيبان (IBAN):</span>
+                <input id="bankFormIban" dir="ltr" placeholder="IQ..." style="padding:8px;border:1px solid var(--bemo-border);border-radius:6px;">
+              </label>
+            </div>
+            <label style="display:grid;gap:4px;font-size:12px;font-weight:700;">
+              <span>تعليمات وملاحظات التحويل للتاجر:</span>
+              <input id="bankFormInstructions" placeholder="مثال: كتابة معرّف المتجر (@slug) في خانة الملاحظات" style="padding:8px;border:1px solid var(--bemo-border);border-radius:6px;">
+            </label>
+            <div style="display:flex;gap:10px;align-items:center;margin-top:6px;">
+              <button type="submit" class="primary-button" style="background:#FF5000;color:#fff;padding:8px 18px;border-radius:6px;font-size:12px;font-weight:700;">حفظ الحساب البنكي</button>
+              <button type="button" id="cancelBankFormBtn" class="secondary-button" style="padding:8px 14px;border-radius:6px;font-size:12px;">إلغاء</button>
+            </div>
+          </form>
+
+          <!-- Bank Accounts List Container -->
+          <div id="adminBanksList" style="display:grid;gap:10px;"></div>
+        </section>
+
         <section id="directory" style="margin-bottom:24px;"></section>
 
-        <h2 data-t="discovery" style="font-size:16px;font-weight:800;margin:0 0 14px;color:#0F172A;">إدارة عناصر الظهور والترويج</h2>
+        <h2 data-t="discovery" style="font-size:16px;font-weight:800;margin:0 0 14px;color:var(--bemo-text,#0F172A);">إدارة عناصر الظهور والترويج</h2>
 
-        <form id="entry" class="account-form" style="display:grid;gap:14px;background:#F8FAFC;padding:16px;border-radius:8px;border:1px solid #E2E8F0;">
+        <form id="entry" class="account-form" style="display:grid;gap:14px;background:var(--bemo-surface-secondary,#F8FAFC);padding:16px;border-radius:8px;border:1px solid var(--bemo-border,#E2E8F0);">
           <label>
             <span data-t="section" style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">نوع الإدخال:</span>
-            <select name="kind" style="width:100%;padding:8px;border:1px solid #CBD5E1;border-radius:6px;">
+            <select name="kind" style="width:100%;padding:8px;border:1px solid var(--bemo-border,#CBD5E1);border-radius:6px;background:var(--bemo-surface,#fff);color:var(--bemo-text);">
               <option value="brand" data-t="brand">علامة تجارية</option>
               <option value="verified" data-t="verified">متجر موثق</option>
               <option value="offer" data-t="offer">عرض خاص</option>
@@ -124,28 +288,28 @@
 
           <label>
             <span id="targetLabel" style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">معرّف الهدف (UUID):</span>
-            <input name="target" required dir="ltr" pattern="[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}" style="width:100%;padding:8px;border:1px solid #CBD5E1;border-radius:6px;">
+            <input name="target" required dir="ltr" pattern="[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}" style="width:100%;padding:8px;border:1px solid var(--bemo-border,#CBD5E1);border-radius:6px;background:var(--bemo-surface,#fff);color:var(--bemo-text);">
           </label>
 
           <label id="brandField">
             <span data-t="brandName" style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">اسم العلامة:</span>
-            <input name="label" maxlength="100" style="width:100%;padding:8px;border:1px solid #CBD5E1;border-radius:6px;">
+            <input name="label" maxlength="100" style="width:100%;padding:8px;border:1px solid var(--bemo-border,#CBD5E1);border-radius:6px;background:var(--bemo-surface,#fff);color:var(--bemo-text);">
           </label>
 
           <div id="offerFields" hidden style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
             <label>
               <span data-t="former" style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">السعر السابق:</span>
-              <input name="former" inputmode="decimal" style="width:100%;padding:8px;border:1px solid #CBD5E1;border-radius:6px;">
+              <input name="former" inputmode="decimal" style="width:100%;padding:8px;border:1px solid var(--bemo-border,#CBD5E1);border-radius:6px;background:var(--bemo-surface,#fff);color:var(--bemo-text);">
             </label>
             <label>
               <span data-t="currency" style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">العملة:</span>
-              <select name="currency" style="width:100%;padding:8px;border:1px solid #CBD5E1;border-radius:6px;"></select>
+              <select name="currency" style="width:100%;padding:8px;border:1px solid var(--bemo-border,#CBD5E1);border-radius:6px;background:var(--bemo-surface,#fff);color:var(--bemo-text);"></select>
             </label>
           </div>
 
           <label>
             <span data-t="position" style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">الترتيب:</span>
-            <input name="position" type="number" value="0" required style="width:100%;padding:8px;border:1px solid #CBD5E1;border-radius:6px;">
+            <input name="position" type="number" value="0" required style="width:100%;padding:8px;border:1px solid var(--bemo-border,#CBD5E1);border-radius:6px;background:var(--bemo-surface,#fff);color:var(--bemo-text);">
           </label>
 
           <label style="display:flex;align-items:center;gap:6px;font-size:13px;">
